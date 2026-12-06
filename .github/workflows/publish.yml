@@ -1,0 +1,84 @@
+name: Publish story
+
+on:
+  schedule:
+    - cron: "0 14 * * *"   # every day at 17:00 Baghdad time
+  workflow_dispatch:
+    inputs:
+      story:
+        description: "Story folder name (empty = next one in queue.json)"
+        required: false
+        default: ""
+      upload:
+        description: "Upload to YouTube"
+        type: boolean
+        default: true
+      privacy:
+        description: "public, unlisted or private"
+        required: false
+        default: "public"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-liberation
+          pip install -r requirements.txt
+          python -m playwright install --with-deps chromium
+
+      - name: Render, narrate and publish
+        shell: bash
+        env:
+          STORY: ${{ inputs.story }}
+          UPLOAD: ${{ github.event_name == 'schedule' || inputs.upload }}
+          PRIVACY: ${{ inputs.privacy || 'public' }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          mkdir -p out
+          python scripts/run.py 2>&1 | tee out/run.log
+
+      - name: Keep the video as a download
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: video
+          path: out/*.mp4
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Remember what was published
+        run: |
+          if [ -n "$(git status --porcelain queue.json)" ]; then
+            git config user.name "story-bot"
+            git config user.email "story-bot@users.noreply.github.com"
+            git add queue.json
+            git commit -m "Mark story as published"
+            git push
+          fi
+
+      - name: Tell me what went wrong
+        if: failure()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python scripts/notify.py "❌ فشل نشر القصة. آخر سطور السجل:
+          $(tail -n 25 out/run.log 2>/dev/null)"
