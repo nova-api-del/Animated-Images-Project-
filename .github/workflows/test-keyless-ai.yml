@@ -1,0 +1,43 @@
+name: Test keyless AI engines
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install CPU inference engines
+        env:
+          CMAKE_ARGS: "-DGGML_NATIVE=OFF"
+        run: |
+          python -m pip install --upgrade pip
+          pip install --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu llama-cpp-python==0.3.16
+          pip install kokoro-onnx soundfile huggingface_hub requests numpy
+
+      - name: Generate a story plan and narration with local models
+        run: |
+          mkdir -p out
+          python scripts/local_ai_smoke_test.py
+
+      - name: Save generated test files
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: keyless-ai-test
+          path: |
+            out/ai_story_plan.json
+            out/kokoro_test.wav
+          if-no-files-found: ignore
+          retention-days: 7
