@@ -5,9 +5,19 @@
 ## كيف يعمل
 1. `stories/<name>/index.html` هي القصة (رسوم + موسيقى + نصوص).
 2. `scripts/render.py` يفتح الصفحة في Chromium ويلتقط كل إطار بـ 30 إطاراً في الثانية، ويولّد الصوت offline.
-3. `scripts/tts.py` يولّد صوت الراوي (Edge-TTS) ويضعه عند توقيت كل جملة.
+3. `scripts/tts.py` يولّد صوت الراوي ويضعه عند توقيت كل جملة.
 4. `scripts/run.py` يدمج الكل بـ ffmpeg وينشر على يوتيوب ويرسل إشعار تيليجرام.
 5. `queue.json` يحدد ترتيب القصص ويسجّل ما نُشر.
+
+## اختبار الذكاء الاصطناعي المحلي بدون مفاتيح
+يوجد سير عمل يدوي منفصل باسم **Test keyless AI engines** يختبر:
+- **Qwen3-0.6B (GGUF)** محلياً لكتابة فكرة قصة ومخطط مشاهد ونص الراوي بصيغة JSON.
+- **Kokoro-82M ONNX** محلياً لتحويل نص الراوي إلى ملف WAV بصوت إنجليزي.
+- لا يحتاج Gemini أو OpenAI أو Claude API key، ولا يرسل النص إلى خدمة استدلال سحابية. تُنزّل ملفات النماذج أثناء التشغيل، لذلك أول تشغيل أبطأ ويستهلك مساحة ووقتاً من GitHub Actions.
+
+التشغيل: GitHub → Actions → **Test keyless AI engines** → Run workflow.
+ينتج Artifact باسم `keyless-ai-test` يحتوي على `ai_story_plan.json` و`kokoro_test.wav`.
+**هذا اختبار منفصل فقط:** لا يغيّر قائمة القصص الحالية ولا ينشر إلى YouTube. كما أن Qwen 0.6B نموذج صغير؛ يجب تقييم جودة النص قبل ربطه بالإنتاج.
 
 ## الإعداد (مرة واحدة)
 أضف هذه الأسرار في GitHub: Settings → Secrets and variables → Actions → New repository secret
