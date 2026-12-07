@@ -58,10 +58,10 @@ def create_story():
     (folder / "index.html").write_text(source, encoding="utf-8")
     meta = {
         "title": title + " #Shorts",
-        "description": "\\n".join(beats) + "\\n\\nAn original animated horror short.\\n\\n#Shorts #horror #scarystories #animation",
+        "description": "\n".join(beats) + "\n\nAn original animated horror short.\n\n#Shorts #horror #scarystories #animation",
         "tags": ["horror", "scary story", "shorts", "animation", setting["name"]]
     }
-    (folder / "story.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    (folder / "story.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print("[ideas] generated story and scene plan:", title, "setting=", setting["place"], "slug=", slug)
     for i, sc in enumerate(scenes, 1):
         print(f"[scene {i}] place={sc['place']} event={sc['event']} text={sc['text']}")
