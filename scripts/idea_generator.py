@@ -1,4 +1,4 @@
-"""Offline combinatorial horror idea generator. No API key or paid service needed."""
+"""Generate a horror story and map every beat to a location-aware animated scene."""
 import datetime
 import hashlib
 import json
@@ -8,96 +8,64 @@ import random
 import re
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-BASE = ROOT / "stories" / "hallway-light"
+TEMPLATE = ROOT / "stories" / "scene-engine" / "index.html"
 OUT = ROOT / "stories"
 
-OPENERS = [
-    "Mia heard three knocks from the hallway.",
-    "At midnight, the baby monitor whispered her name.",
-    "The hallway camera showed someone standing behind her.",
-    "Every night, the bedroom door opened a little wider.",
-    "A voice from the dark asked Mia to come outside.",
-    "The night-light began casting two shadows.",
-    "Someone was humming her lullaby in the empty hall.",
-    "Her reflection waved after she stopped moving.",
-    "The family photo changed while she watched.",
-    "A tiny hand slid a note under the bedroom door.",
-    "The footsteps stopped whenever she held her breath.",
-    "The hallway clock began counting backwards."
+SETTINGS = [
+    {"place":"ship","name":"abandoned ship","hero":"a night guard","opening":"A night guard woke up aboard an abandoned ship drifting far from shore.","rule":"The captain's log said: never answer anyone calling from below deck.","threat":"Wet footsteps climbed the stairs, although the sea around the ship was perfectly still.","escalation":"The radio crackled, and the voice on it sounded exactly like the guard.","ending":"At sunrise, rescuers found the ship empty. The radio was still transmitting his voice from beneath the ocean."},
+    {"place":"hospital","name":"closed hospital","hero":"a young cleaner","opening":"A young cleaner accepted one final shift at a hospital that had been closed for years.","rule":"The old nurse warned: if room  nine calls, do not look through its window.","threat":"A patient-shaped shadow appeared behind the glass of the sealed room.","escalation":"The elevator opened by itself, revealing a corridor that was not on the building plan.","ending":"The cleaner escaped outside, then saw the hospital lights switch on one floor at a time behind them."},
+    {"place":"forest","name":"black forest","hero":"a lost hiker","opening":"A lost hiker found a cabin deep inside a forest where no birds ever sang.","rule":"A note on the door said: after dark, ignore any voice that knows your name.","threat":"A second set of footsteps began matching every step from just behind the trees.","escalation":"The cabin door opened, and the hiker saw their own muddy footprints leading inside.","ending":"At dawn, the search team found the cabin. The footprints came out of the woods, but none went back."},
+    {"place":"city","name":"empty city","hero":"a taxi driver","opening":"A taxi driver entered a city where every window was lit but every street was empty.","rule":"The dispatcher warned: never stop for a passenger with no reflection.","threat":"A figure appeared in the rear-view mirror, although the back seat was empty.","escalation":"Every traffic light turned red, and the same passenger appeared at each crossing.","ending":"The taxi was found abandoned. Its meter was still running, counting a fare from the driver's home address."},
+    {"place":"desert","name":"desert highway","hero":"a stranded traveller","opening":"A stranded traveller spotted a roadside motel in the middle of a desert that was not on any map.","rule":"The receptionist whispered: if you hear knocking from the mirror, keep your eyes closed.","threat":"A second reflection stood behind the traveller, moving a moment too late.","escalation":"The mirror began showing a storm outside, while the real desert remained silent.","ending":"The motel vanished by morning. Only the traveller's reflection remained in the broken glass."},
+    {"place":"school","name":"abandoned school","hero":"a security guard","opening":"A security guard heard a school bell ring inside an abandoned building after midnight.","rule":"The caretaker's note said: never enter a classroom where the desks face the wall.","threat":"A chair scraped across the floor in the locked classroom at the end of the hall.","escalation":"The attendance list showed the guard's name beside tomorrow's date.","ending":"The police found every classroom empty except one desk, still warm, with the guard's ID on it."},
+    {"place":"cave","name":"underground cave","hero":"a cave explorer","opening":"A cave explorer discovered a fresh set of footprints leading deeper underground.","rule":"The guide warned: if the echoes stop, do not make another sound.","threat":"A shape moved between the rocks, always appearing closer in the next flashlight beam.","escalation":"The explorer's radio played a recording of the same expedition, including words not spoken yet.","ending":"The rescue team found the radio at the entrance. Its battery was dead, but a voice kept whispering from it."},
+    {"place":"house","name":"remote farmhouse","hero":"a babysitter","opening":"A babysitter arrived at a remote farmhouse where the child insisted there was someone in the attic.","rule":"The parents said: whatever happens, never count the footsteps overhead.","threat":"Slow footsteps crossed the ceiling, stopping directly above the babysitter.","escalation":"The child pointed at the staircase and whispered that the footsteps were coming down.","ending":"The parents returned to find the child asleep. The babysitter was missing, and the attic door was locked from inside."}
 ]
-RULES = [
-    "Her mother had warned her: never answer after midnight.",
-    "There was one rule: never look into the dark hallway.",
-    "She was told never to open the door twice.",
-    "The night-light had to stay on until sunrise.",
-    "If she heard her name, she had to stay completely still.",
-    "She must never count the footsteps."
-]
-THREATS = [
-    "A tall shape appeared at the far end of the hall.",
-    "The shadow moved closer every time the bulb flickered.",
-    "The doorknob slowly turned from the other side.",
-    "Two pale eyes appeared beneath the door.",
-    "The footsteps were now coming from inside her room.",
-    "A second shadow appeared beside her own."
-]
-ESCALATIONS = [
-    "Then the light went out for exactly three seconds.",
-    "The voice repeated a secret only her mother knew.",
-    "The door opened, but nobody was there.",
-    "Something scratched the wood from the inside.",
-    "The hallway became silent. Even the clock stopped.",
-    "A whisper came from directly behind her."
-]
-ENDINGS = [
-    "The door opened. Her mother was still asleep.\nSo who had just called her name?",
-    "In the morning, the hallway was empty.\nBut the footprints ended beside her bed.",
-    "She turned on the light.\nHer shadow stayed in the dark.",
-    "Her mother said she never left the bedroom.\nThen who had been holding Mia's hand?",
-    "The footsteps stopped.\nThen something under the bed whispered: your turn.",
-    "The light came back on.\nBut now there were two Mias in the mirror."
-]
-TITLES = [
-    "The Last Flicker", "Someone in the Hall", "The Room Wasn't Empty",
-    "The Voice at Midnight", "Don't Open the Door", "The Second Shadow",
-    "The Light Behind You", "The Footsteps Upstairs"
-]
+
+def scene_for(text, place, seed):
+    s = text.lower()
+    event = " ".join([
+        "door" if re.search(r"door|room|window|motel|classroom|cabin", s) else "",
+        "shadow" if re.search(r"shadow|figure|shape|passenger|reflection|someone", s) else "",
+        "water" if re.search(r"sea|ocean|ship|wet|storm|rain", s) else "",
+        "light" if re.search(r"light|flashlight|bell|radio|mirror|dark", s) else "",
+        "run" if re.search(r"footstep|climb|walk|escape|deeper|coming down", s) else "",
+        "creature" if re.search(r"voice|whisper|calling|echo|sang", s) else ""
+    ]).strip() or text
+    return {"text": text, "place": place, "event": event, "seed": seed}
 
 def create_story():
     seed_text = os.environ.get("GITHUB_RUN_ID") or datetime.datetime.now(datetime.timezone.utc).isoformat()
     rng = random.Random(int(hashlib.sha256(seed_text.encode()).hexdigest()[:16], 16))
-    opening = rng.choice(OPENERS)
-    rule = rng.choice(RULES)
-    threat = rng.choice(THREATS)
-    escalation = rng.choice(ESCALATIONS)
-    ending = rng.choice(ENDINGS)
-    title = rng.choice(TITLES)
+    setting = rng.choice(SETTINGS)
+    title = "The " + setting["name"].title() + " Mystery"
     slug = "auto-" + hashlib.sha1(seed_text.encode()).hexdigest()[:10]
     folder = OUT / slug
     folder.mkdir(parents=True, exist_ok=False)
-    source = (BASE / "index.html").read_text(encoding="utf-8")
-    source = source.replace("The Hallway Light", title).replace("Hallway Light", title)
-    captions = [
-        [0.5, 5.8, opening, 0],
-        [7.2, 10.8, rule, 0],
-        [11.2, 15.0, "Mia promised she would never break it.", 0],
-        [15.4, 19.4, "But tonight, something was different.", 0],
-        [22.0, 27.0, threat, 0],
-        [29.0, 34.0, escalation, 0],
-        [38.5, 43.0, "She hid beneath the blanket and held her breath.", 0],
-        [45.0, 50.0, "Then she heard slow footsteps beside the bed.", 0],
-        [50.6, 54.6, "It whispered: I know you're awake.", 0],
-        [56.2, 61.4, ending, 1]
+
+    beats = [
+        setting["opening"],
+        "The place felt abandoned, but small signs showed that someone had arrived only moments earlier.",
+        setting["rule"],
+        "At first, everything was quiet. Then a sound came from the one place nobody could see.",
+        setting["threat"],
+        "The exit was suddenly farther away than it had been a moment ago.",
+        setting["escalation"],
+        setting["ending"]
     ]
-    source = re.sub(r"var CAPS=\[[\s\S]*?\];\nfunction wrapLine",
-                    "var CAPS=" + json.dumps(captions, ensure_ascii=False) + ";\nfunction wrapLine",
-                    source, count=1)
+    scenes = [scene_for(line, setting["place"], i + rng.randrange(1000, 9999)) for i, line in enumerate(beats)]
+    source = TEMPLATE.read_text(encoding="utf-8").replace("__SCENES_JSON__", json.dumps(scenes, ensure_ascii=False))
     (folder / "index.html").write_text(source, encoding="utf-8")
     meta = {
         "title": title + " #Shorts",
-        "description": opening + "\n\nAn original animated horror short.\n\n#Shorts #horror #scarystories #animation #creepy",
-        "tags": ["horror", "scary story", "shorts", "animation", "creepy", "nightmare"]
+        "description": "\\n".join(beats) + "\\n\\nAn original animated horror short.\\n\\n#Shorts #horror #scarystories #animation",
+        "tags": ["horror", "scary story", "shorts", "animation", setting["name"]]
     }
-    (folder / "story.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print("[ideas] generated fresh story:", title, slug)
+    (folder / "story.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    print("[ideas] generated story and scene plan:", title, "setting=", setting["place"], "slug=", slug)
+    for i, sc in enumerate(scenes, 1):
+        print(f"[scene {i}] place={sc['place']} event={sc['event']} text={sc['text']}")
     return slug
+
+if __name__ == "__main__":
+    print(create_story())
