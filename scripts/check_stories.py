@@ -14,6 +14,11 @@ MELODIES = {"lullaby", "minor", "eerie"}
 
 
 def check(d):
+    if d.get("template") == "story-engine":
+        import sys
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import gen_story
+        return gen_story.validate({**d, "youtube_title": d.get("youtube", {}).get("title", "x")[:80], "youtube_description": d.get("youtube", {}).get("description", ""), "tags": d.get("youtube", {}).get("tags", [])})
     e = []
     for k, allowed in (("palette", PALETTES), ("hair", HAIRS), ("pajama", PAJAMAS), ("eyes", EYES), ("melody", MELODIES)):
         if d.get(k) not in allowed:

@@ -1,0 +1,90 @@
+{
+  "template": "story-engine",
+  "title": "The Ward at Night",
+  "tagline": "Visiting hours are over.",
+  "eyes": "red",
+  "melody": "minor",
+  "hero": {
+    "look": "woman",
+    "hair": "black",
+    "outfit": "green"
+  },
+  "scenes": [
+    {
+      "loc": "house-night",
+      "mood": "storm",
+      "entity": null,
+      "light": "steady",
+      "action": "none",
+      "text": "Nora drove to the old hospital in the rain."
+    },
+    {
+      "loc": "hospital",
+      "mood": "sickly",
+      "entity": null,
+      "light": "steady",
+      "action": "none",
+      "text": "The night nurse had left a note on the desk."
+    },
+    {
+      "loc": "hospital",
+      "mood": "sickly",
+      "entity": "child",
+      "light": "flicker",
+      "action": "appear",
+      "text": "A little girl stood at the end of the ward."
+    },
+    {
+      "loc": "hospital",
+      "mood": "sickly",
+      "entity": "child",
+      "light": "flicker",
+      "action": "approach",
+      "text": "Each time the lights blinked she was nearer."
+    },
+    {
+      "loc": "basement",
+      "mood": "night",
+      "entity": "child",
+      "light": "dim",
+      "action": "approach",
+      "text": "Nora ran down to the basement."
+    },
+    {
+      "loc": "basement",
+      "mood": "red",
+      "entity": "child",
+      "light": "out",
+      "action": "approach",
+      "text": "The lights died. She heard small bare feet."
+    },
+    {
+      "loc": "hospital",
+      "mood": "red",
+      "entity": "child",
+      "light": "out",
+      "action": "jump",
+      "text": "Closer. Closer."
+    },
+    {
+      "loc": "hospital",
+      "mood": "night",
+      "entity": null,
+      "light": "steady",
+      "action": "none",
+      "text": "The note said\nthe ward closed in 1962.\nThe nurse was her."
+    }
+  ],
+  "youtube": {
+    "title": "The Ward at Night #Shorts",
+    "description": "Nora enters an abandoned hospital at night. #Shorts #horror #scarystories #animation #creepy\n\nAn original animated horror short.",
+    "tags": [
+      "horror",
+      "scary story",
+      "hospital",
+      "shorts",
+      "animation"
+    ]
+  },
+  "arabic": "نورا تدخل مستشفى قديمة في ليلة ممطرة وتجد ملاحظة من ممرضة الليل. طفلة تقترب منها كلما ومض الضوء حتى تنطفئ الأنوار. النهاية: المستشفى أُغلقت منذ 1962 والممرضة التي كتبت الملاحظة هي نورا نفسها."
+}

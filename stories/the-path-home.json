@@ -1,0 +1,90 @@
+{
+  "template": "story-engine",
+  "title": "The Path Home",
+  "tagline": "Do not look back.",
+  "eyes": "white",
+  "melody": "eerie",
+  "hero": {
+    "look": "boy",
+    "hair": "brown",
+    "outfit": "red"
+  },
+  "scenes": [
+    {
+      "loc": "road",
+      "mood": "fog",
+      "entity": null,
+      "light": "steady",
+      "action": "none",
+      "text": "Sam's car died on a road far from anywhere."
+    },
+    {
+      "loc": "forest",
+      "mood": "fog",
+      "entity": null,
+      "light": "steady",
+      "action": "none",
+      "text": "He cut through the forest. It was a short way home."
+    },
+    {
+      "loc": "forest",
+      "mood": "fog",
+      "entity": "faceless",
+      "light": "steady",
+      "action": "appear",
+      "text": "A man in a black suit stood on the path."
+    },
+    {
+      "loc": "forest",
+      "mood": "fog",
+      "entity": "faceless",
+      "light": "steady",
+      "action": "approach",
+      "text": "He did not move. Yet he was always closer."
+    },
+    {
+      "loc": "graveyard",
+      "mood": "night",
+      "entity": "faceless",
+      "light": "dim",
+      "action": "approach",
+      "text": "The path led through an old graveyard."
+    },
+    {
+      "loc": "graveyard",
+      "mood": "storm",
+      "entity": "faceless",
+      "light": "flicker",
+      "action": "approach",
+      "text": "Sam counted the tombstones. One had his name."
+    },
+    {
+      "loc": "graveyard",
+      "mood": "storm",
+      "entity": "faceless",
+      "light": "out",
+      "action": "jump",
+      "text": "He smiled."
+    },
+    {
+      "loc": "house-night",
+      "mood": "night",
+      "entity": null,
+      "light": "steady",
+      "action": "none",
+      "text": "Sam never reached home.\nHe is the man on the path now.\nNow he waits for you."
+    }
+  ],
+  "youtube": {
+    "title": "The Path Home #Shorts",
+    "description": "A shortcut through the forest goes wrong. #Shorts #horror #scarystories #animation #creepy\n\nAn original animated horror short.",
+    "tags": [
+      "horror",
+      "scary story",
+      "forest",
+      "shorts",
+      "animation"
+    ]
+  },
+  "arabic": "سام تتعطل سيارته فيقطع الغابة ليصل إلى بيته، فيرى رجلاً ببدلة سوداء بلا ملامح يقترب منه كلما نظر إليه. يمر في مقبرة ويجد شاهد قبر باسمه. النهاية: سام لم يصل إلى البيت وصار هو الرجل الذي ينتظر على الطريق."
+}

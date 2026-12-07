@@ -77,7 +77,7 @@ def main():
     story, source = get_story(history)
     print(f"[run] story: {story['title']} (source: {source})")
 
-    template = ROOT / "templates" / story.get("template", "haunted-hallway") / "index.html"
+    template = ROOT / "templates" / story.get("template", "story-engine") / "index.html"
     info = render.run(template, story, OUT)
 
     narration, engine = None, "none"

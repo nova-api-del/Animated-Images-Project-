@@ -1,0 +1,90 @@
+{
+  "template": "story-engine",
+  "title": "The Last Class",
+  "tagline": "Class is dismissed.",
+  "eyes": "amber",
+  "melody": "lullaby",
+  "hero": {
+    "look": "girl",
+    "hair": "auburn",
+    "outfit": "yellow"
+  },
+  "scenes": [
+    {
+      "loc": "house-night",
+      "mood": "dusk",
+      "entity": null,
+      "light": "steady",
+      "action": "none",
+      "text": "Lena stayed late to finish her project."
+    },
+    {
+      "loc": "classroom",
+      "mood": "night",
+      "entity": null,
+      "light": "steady",
+      "action": "none",
+      "text": "The whole school was empty and quiet."
+    },
+    {
+      "loc": "classroom",
+      "mood": "night",
+      "entity": "shadow",
+      "light": "flicker",
+      "action": "appear",
+      "text": "Something dark sat in the last row."
+    },
+    {
+      "loc": "classroom",
+      "mood": "night",
+      "entity": "shadow",
+      "light": "flicker",
+      "action": "approach",
+      "text": "The lights blinked and it crossed the room."
+    },
+    {
+      "loc": "school",
+      "mood": "night",
+      "entity": "shadow",
+      "light": "dim",
+      "action": "approach",
+      "text": "She ran into the corridor. The lockers rattled."
+    },
+    {
+      "loc": "school",
+      "mood": "red",
+      "entity": "shadow",
+      "light": "out",
+      "action": "approach",
+      "text": "Every light went out at once."
+    },
+    {
+      "loc": "classroom",
+      "mood": "red",
+      "entity": "shadow",
+      "light": "out",
+      "action": "jump",
+      "text": "Class is dismissed."
+    },
+    {
+      "loc": "school",
+      "mood": "night",
+      "entity": null,
+      "light": "steady",
+      "action": "none",
+      "text": "The teacher never went home.\nHe is still marking us.\nYou are next on his list."
+    }
+  ],
+  "youtube": {
+    "title": "The Last Class #Shorts",
+    "description": "Lena is trapped in her school after dark. #Shorts #horror #scarystories #animation #creepy\n\nAn original animated horror short.",
+    "tags": [
+      "horror",
+      "scary story",
+      "school",
+      "shorts",
+      "animation"
+    ]
+  },
+  "arabic": "لينا تبقى متأخرة في المدرسة لتنهي مشروعها، وتجد كائناً مظلماً جالساً في الصف الأخير يقترب منها مع كل وميض. تهرب في الممر وتنطفئ كل الأنوار. النهاية: المعلم لم يغادر المدرسة أبداً وما زال يصحح أوراق الطلاب."
+}
