@@ -1,4 +1,7 @@
 {
-  "order": ["hallway-light"],
-  "published": {}
+  "order": [
+    "hallway-light"
+  ],
+  "published": {},
+  "idea_generator": "enabled"
 }
