@@ -12,6 +12,7 @@ import datetime
 sys.path.insert(0, os.path.dirname(__file__))
 import notify  # noqa: E402
 import render  # noqa: E402
+import idea_generator  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 QUEUE = ROOT / "queue.json"
@@ -46,7 +47,8 @@ def mux(silent, wav, narration, duration, out_mp4):
 
 def main():
     queue = json.loads(QUEUE.read_text())
-    name = pick_story(queue)
+    forced = os.environ.get("STORY", "").strip()
+    name = idea_generator.create_story() if forced.lower() == "auto" else pick_story(queue)
     if not name:
         print("Queue is empty: every story is already published. Add a folder under stories/ and list it in queue.json.")
         return
