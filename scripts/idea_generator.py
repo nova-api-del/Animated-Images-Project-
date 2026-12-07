@@ -1,4 +1,4 @@
-"""Generate a horror story and map every beat to a location-aware animated scene."""
+"""Generate a horror story and map every beat to a location-aware animated scene. Engine build: 2."""
 import datetime
 import hashlib
 import json
