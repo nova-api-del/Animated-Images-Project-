@@ -1,6 +1,11 @@
 name: Publish story
 
 on:
+  push:
+    paths:
+      - "stories/voice-in-the-hall/**"
+      - "scripts/idea_generator.py"
+      - "scripts/run.py"
   schedule:
     - cron: "0 14 * * *"   # every day at 17:00 Baghdad time
   workflow_dispatch:
@@ -43,7 +48,7 @@ jobs:
       - name: Render, narrate and publish
         shell: bash
         env:
-          STORY: ${{ inputs.story }}
+          STORY: ${{ inputs.story || (github.event_name == 'push' && 'voice-in-the-hall') || (github.event_name == 'schedule' && 'auto') || '' }}
           UPLOAD: ${{ github.event_name == 'schedule' || inputs.upload }}
           PRIVACY: ${{ inputs.privacy || 'public' }}
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
