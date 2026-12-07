@@ -14,7 +14,7 @@ on:
       story:
         description: "Story folder name (empty = next one in queue.json)"
         required: false
-        default: "voice-in-the-hall"
+        default: "auto"
       upload:
         description: "Upload to YouTube"
         type: boolean
@@ -49,7 +49,7 @@ jobs:
       - name: Render, narrate and publish
         shell: bash
         env:
-          STORY: ${{ inputs.story || (github.event_name == 'push' && 'voice-in-the-hall') || (github.event_name == 'schedule' && 'auto') || '' }}
+          STORY: ${{ inputs.story || 'auto' }}
           UPLOAD: ${{ github.event_name == 'schedule' || inputs.upload }}
           PRIVACY: ${{ inputs.privacy || 'public' }}
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
