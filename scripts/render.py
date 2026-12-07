@@ -1,4 +1,4 @@
-"""Render one story page (stories/<name>/index.html) into a silent MP4 plus a WAV soundtrack.
+"""Render a template page (templates/<name>/index.html) with a story injected into a silent MP4 plus a WAV soundtrack.
 
 The page draws everything on a canvas and exposes window.__story = {render(t), renderAudio(fps), DUR, CAPS}.
 We step through time frame by frame, so the result is identical on every run and does not depend on CPU speed.
@@ -15,9 +15,9 @@ from playwright.async_api import async_playwright
 FPS = int(os.environ.get("FPS", "30"))
 
 
-async def render_story(story_dir: pathlib.Path, out_dir: pathlib.Path) -> dict:
+async def render_story(template_html: pathlib.Path, story: dict, out_dir: pathlib.Path) -> dict:
     out_dir.mkdir(parents=True, exist_ok=True)
-    html = (story_dir / "index.html").resolve().as_uri()
+    html = template_html.resolve().as_uri()
     silent = out_dir / "silent.mp4"
     wav = out_dir / "soundtrack.wav"
 
@@ -29,7 +29,7 @@ async def render_story(story_dir: pathlib.Path, out_dir: pathlib.Path) -> dict:
         page = await browser.new_page(viewport={"width": 720, "height": 1280})
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
-        await page.add_init_script("window.__render = true")
+        await page.add_init_script("window.__render = true; window.__STORY = " + json.dumps(story, ensure_ascii=False))
         await page.goto(html)
         try:
             await page.evaluate("document.fonts.load('italic 44px \"IM Fell English\"')")
@@ -75,10 +75,11 @@ async def render_story(story_dir: pathlib.Path, out_dir: pathlib.Path) -> dict:
     return {"duration": dur, "captions": caps, "silent": str(silent), "wav": str(wav)}
 
 
-def run(story_dir, out_dir):
-    return asyncio.run(render_story(pathlib.Path(story_dir), pathlib.Path(out_dir)))
+def run(template_html, story, out_dir):
+    return asyncio.run(render_story(pathlib.Path(template_html), story, pathlib.Path(out_dir)))
 
 
 if __name__ == "__main__":
     import sys
-    print(json.dumps(run(sys.argv[1], sys.argv[2]), indent=2)[:400])
+    story = json.load(open(sys.argv[2], encoding="utf-8"))
+    print(json.dumps(run(sys.argv[1], story, sys.argv[3]), indent=2, ensure_ascii=False)[:400])

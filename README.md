@@ -1,48 +1,23 @@
 # Animated Images Project
 
-مصنع قصص رعب متحركة: كل قصة صفحة HTML ترسم نفسها بالكود، وGitHub Actions يحوّلها إلى فيديو MP4 عمودي (1080x1920) بصوت وراوٍ، وينشرها على يوتيوب تلقائياً.
+مصنع قصص رعب متحركة. كل قصة ملف JSON صغير فيه النص والألوان، والمحرك يرسمها بالكود ويولّد الصوت ويركّب فيديو MP4 عمودي (1080x1920) وينشره على يوتيوب. لا يستخدم أي ذكاء اصطناعي أثناء التشغيل.
 
 ## كيف يعمل
-1. `stories/<name>/index.html` هي القصة (رسوم + موسيقى + نصوص).
-2. `scripts/render.py` يفتح الصفحة في Chromium ويلتقط كل إطار بـ 30 إطاراً في الثانية، ويولّد الصوت offline.
-3. `scripts/tts.py` يولّد صوت الراوي (Edge-TTS) ويضعه عند توقيت كل جملة.
-4. `scripts/run.py` يدمج الكل بـ ffmpeg وينشر على يوتيوب ويرسل إشعار تيليجرام.
-5. `queue.json` يحدد ترتيب القصص ويسجّل ما نُشر.
+1. `stories/*.json`: مكتبة القصص (النص بالإنجليزية، ملخص بالعربي، عنوان يوتيوب وتفاصيله).
+2. `queue.json`: ترتيب القصص، ويسجّل ما نُشر. كل يوم تُنشر القصة التالية.
+3. `templates/haunted-hallway/index.html`: المحرك الذي يرسم الغرفة والممر والكائن ويولّد الموسيقى والمؤثرات.
+4. `scripts/tts.py`: الراوي. Kokoro (مفتوح المصدر) أولاً، وإن فشل Edge-TTS.
+5. `scripts/run.py`: يجمع كل شيء، ينشر على يوتيوب، ويرسل إشعار تيليجرام بملخص عربي للقصة.
 
-## الإعداد (مرة واحدة)
-أضف هذه الأسرار في GitHub: Settings → Secrets and variables → Actions → New repository secret
+## الأسرار المطلوبة
+Settings → Secrets and variables → Actions:
+`YT_CLIENT_ID` `YT_CLIENT_SECRET` `YT_REFRESH_TOKEN` (يوتيوب) و `TELEGRAM_BOT_TOKEN` `TELEGRAM_CHAT_ID` (اختياري).
+للحصول على الـ refresh token: `python scripts/get_refresh_token.py`.
 
-| الاسم | المعنى |
-|---|---|
-| `YT_CLIENT_ID` | من Google Cloud، نوع OAuth client: **TVs and Limited Input devices** |
-| `YT_CLIENT_SECRET` | من نفس الـ client |
-| `YT_REFRESH_TOKEN` | تحصل عليه بالأمر في الأسفل |
-| `TELEGRAM_BOT_TOKEN` | اختياري، للإشعارات |
-| `TELEGRAM_CHAT_ID` | اختياري |
+## إضافة قصة
+1. انسخ ملفاً من `stories/` وغيّر النص والألوان (الأسطر العشرة لها حدود طول لأن كل سطر له وقت ثابت).
+2. شغّل `python scripts/check_stories.py` للتحقق.
+3. أضف اسم الملف (بدون .json) في `queue.json` داخل `order`.
 
-احصل على الـ refresh token من Codespaces:
-
-```bash
-pip install google-auth
-YT_CLIENT_ID="ضع_القيمة" YT_CLIENT_SECRET="ضع_القيمة" python scripts/get_refresh_token.py
-```
-
-افتح الرابط الذي يطبعه، أدخل الرمز، ووافق. انسخ الـ token الذي يظهر في النهاية.
-
-## أول تشغيل (اختبار بدون نشر عام)
-Actions → **Publish story** → Run workflow:
-- `upload`: true
-- `privacy`: **unlisted** (فيديو غير مدرج للتأكد أنه سليم)
-
-بعد النجاح غيّر `privacy` إلى public أو اتركه يعمل يومياً (الافتراضي public عند الجدولة، الساعة 17:00 بتوقيت بغداد).
-
-## إضافة قصة جديدة
-1. انسخ مجلد `stories/hallway-light` باسم جديد.
-2. عدّل `index.html` (الأحداث في `CAPS` وملف `story.json` للعنوان والوصف).
-3. أضف الاسم إلى `queue.json` داخل `order`.
-
-## تشغيل محلي
-```bash
-pip install -r requirements.txt && python -m playwright install --with-deps chromium
-NO_NARRATION=1 python scripts/run.py      # يخرج out/<name>.mp4 بدون نشر
-```
+## تشغيل يدوي
+Actions → Publish story → Run workflow (`upload` مطفأ افتراضياً: يخرج الفيديو كملف للتحميل بدون نشر).

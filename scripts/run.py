@@ -1,36 +1,56 @@
-"""Pick the next story, render it, add narration, and (optionally) publish it to YouTube.
+"""One daily run: take the next story from the library, render it, add sound, publish it. No AI is used at run time.
 
-Env: STORY (force a folder), UPLOAD (true/false), PRIVACY (public/unlisted/private), FPS, CHROME_PATH.
+Env: STORY (force a story file name from stories/, without .json), NO_NARRATION, UPLOAD (true/false),
+     PRIVACY (public/unlisted/private), FPS, CHROME_PATH.
 """
+import datetime
 import json
 import os
 import pathlib
+import re
 import subprocess
 import sys
-import datetime
 
 sys.path.insert(0, os.path.dirname(__file__))
 import notify  # noqa: E402
 import render  # noqa: E402
-import idea_generator  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 QUEUE = ROOT / "queue.json"
 OUT = ROOT / "out"
+NOTES = []  # things worth telling the owner on Telegram
 
 
 def truthy(v):
     return str(v).strip().lower() in ("1", "true", "yes")
 
 
-def pick_story(queue):
-    forced = os.environ.get("STORY", "").strip()
-    if forced:
-        return forced
-    for name in queue["order"]:
-        if name not in queue["published"]:
-            return name
-    return None
+def load_json(path, default=None):
+    try:
+        return json.loads(pathlib.Path(path).read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return default
+
+
+def slug(text):
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")[:40] or "story"
+
+
+def pick_story():
+    """Returns (name, story). Forced name wins; otherwise the next unpublished story in queue.json."""
+    queue = load_json(QUEUE, {"order": [], "published": {}})
+    name = os.environ.get("STORY", "").strip()
+    if not name or name.lower() == "auto":
+        name = next((n for n in queue["order"] if n not in queue["published"]), None)
+        if not name:
+            msg = "⚠️ انتهت القصص في المكتبة (queue.json). أضف قصصاً جديدة حتى يستمر النشر اليومي."
+            print(msg)
+            notify.send(msg)
+            sys.exit(0)
+    story = load_json(ROOT / "stories" / f"{name}.json")
+    if story is None:
+        sys.exit(f"stories/{name}.json not found")
+    return name, story
 
 
 def mux(silent, wav, narration, duration, out_mp4):
@@ -46,28 +66,25 @@ def mux(silent, wav, narration, duration, out_mp4):
 
 
 def main():
-    queue = json.loads(QUEUE.read_text())
-    forced = os.environ.get("STORY", "").strip()
-    name = idea_generator.create_story() if forced.lower() == "auto" else pick_story(queue)
-    if not name:
-        print("Queue is empty: every story is already published. Add a folder under stories/ and list it in queue.json.")
-        return
-    story_dir = ROOT / "stories" / name
-    meta = json.loads((story_dir / "story.json").read_text())
-    print(f"[run] story: {name}")
+    name, story = pick_story()
+    print(f"[run] story: {story['title']} ({name})")
 
-    info = render.run(story_dir, OUT)
+    template = ROOT / "templates" / story.get("template", "haunted-hallway") / "index.html"
+    info = render.run(template, story, OUT)
 
-    narration = None
+    narration, engine = None, "none"
     if not truthy(os.environ.get("NO_NARRATION", "")):
         try:
             import tts
-            narration = tts.make_narration(info["captions"], str(OUT / "narration.wav"))
-            print("[run] narration ready")
+            narration, engine = tts.make_narration(info["captions"], str(OUT / "narration.wav"))
+            print("[run] narration ready:", engine)
         except Exception as exc:  # the video is still good without a narrator
+            NOTES.append(f"⚠️ الراوي لم يعمل، نُشر الفيديو بالمؤثرات فقط: {exc}")
             print("[run] narration skipped:", exc)
+    if engine.startswith("edge"):
+        NOTES.append("ℹ️ استُخدم صوت Edge-TTS لأن Kokoro لم يعمل.")
 
-    final = OUT / f"{name}.mp4"
+    final = OUT / f"{slug(story['title'])}.mp4"
     mux(info["silent"], info["wav"], narration, info["duration"], str(final))
     print(f"[run] video: {final} ({final.stat().st_size // 1024} KB)")
 
@@ -78,13 +95,20 @@ def main():
     import upload
     if not upload.have_credentials():
         raise RuntimeError("YouTube secrets are missing: set YT_CLIENT_ID, YT_CLIENT_SECRET, YT_REFRESH_TOKEN")
-    vid = upload.upload(str(final), meta["title"], meta["description"], meta["tags"], os.environ.get("PRIVACY", "public") or "public")
+    yt = story["youtube"]
+    vid = upload.upload(str(final), yt["title"], yt["description"], yt["tags"], os.environ.get("PRIVACY", "public") or "public")
     url = f"https://youtube.com/shorts/{vid}"
     print("[run] published:", url)
 
+    queue = load_json(QUEUE, {"order": [], "published": {}})
     queue["published"][name] = {"video_id": vid, "date": datetime.date.today().isoformat()}
-    QUEUE.write_text(json.dumps(queue, indent=2, ensure_ascii=False) + "\n")
-    notify.send(f"✅ تم نشر القصة: {meta['title']}\n{url}")
+    QUEUE.write_text(json.dumps(queue, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+    msg = [f"✅ تم نشر: {story['title']}", url, f"الراوي: {engine}"]
+    if story.get("arabic"):
+        msg += ["", "ملخص القصة بالعربي:", story["arabic"]]
+    msg += ["", "النص الإنجليزي:"] + [ln.replace("\n", " / ") for ln in story["lines"]] + [""] + NOTES
+    notify.send("\n".join(msg))
 
 
 if __name__ == "__main__":

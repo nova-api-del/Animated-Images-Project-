@@ -1,4 +1,7 @@
 playwright==1.49.0
+kokoro-onnx>=0.4.9
+soundfile>=0.12.1
+numpy
 edge-tts>=6.1.12
 google-api-python-client>=2.140.0
 google-auth>=2.34.0

@@ -1,0 +1,35 @@
+{
+  "template": "haunted-hallway",
+  "title": "The Counting Game",
+  "tagline": "Ready or not.",
+  "palette": "green-gloom",
+  "hair": "auburn",
+  "pajama": "blue",
+  "eyes": "green",
+  "melody": "minor",
+  "lines": [
+    "Ada played hide and seek with her sister.",
+    "Her sister moved away last spring.",
+    "Still, someone began counting every night.",
+    "Tonight, the hallway light began to flicker.",
+    "Someone stood at the end of the hall, counting.",
+    "Each flicker, the count got louder.",
+    "She hid. Then the light went out.",
+    "Ready or not, soft steps began to search.",
+    "Found you.",
+    "Her sister never moved away.\nShe was the first one it found\nand the last one still counting."
+  ],
+  "youtube": {
+    "title": "The Counting Game: hide and seek at night #Shorts",
+    "description": "Ada played hide and seek with her sister. Still, someone began counting every night.\n\nAn original animated horror short.\n\n#Shorts #horror #scarystories #animation #creepy",
+    "tags": [
+      "horror",
+      "scary story",
+      "shorts",
+      "animation",
+      "creepy",
+      "short horror film"
+    ]
+  },
+  "arabic": "آدا كانت تلعب الغميضة مع أختها، وأختها انتقلت بعيداً في الربيع، ومع ذلك يبدأ أحد بالعدّ كل ليلة. الليلة يقف شخص في آخر الممر يعدّ، ويعلو صوت العدّ مع كل وميض. النهاية: أختها لم تنتقل أبداً، كانت أول من وجده وآخر من بقي يعدّ."
+}

@@ -1,7 +1,15 @@
 {
   "order": [
-    "hallway-light"
+    "hallway-light",
+    "the-third-knock",
+    "the-lullaby-box",
+    "do-not-count-the-doors",
+    "the-mirror-in-the-hall",
+    "the-sleepwalker",
+    "the-quiet-friend",
+    "the-watching-window",
+    "the-last-light-bulb",
+    "the-counting-game"
   ],
-  "published": {},
-  "idea_generator": "enabled"
+  "published": {}
 }

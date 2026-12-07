@@ -1,0 +1,28 @@
+{
+  "template": "haunted-hallway",
+  "title": "The Hallway Light",
+  "tagline": "Leave it on.",
+  "palette": "night-blue",
+  "hair": "brown",
+  "pajama": "blue",
+  "eyes": "white",
+  "melody": "lullaby",
+  "lines": [
+    "Mia always slept with the hallway light on.",
+    "Her mother had one rule.",
+    "Never turn the hallway light off.",
+    "Tonight, it began to flicker.",
+    "Something was standing at the end of the hall.",
+    "Every time the light blinked, it was closer.",
+    "She hid. Then the light went out.",
+    "She heard it counting its steps.",
+    "One. Two. Three.",
+    "The light was never there\nto keep the dark out.\nIt was there to keep it in."
+  ],
+  "youtube": {
+    "title": "The Hallway Light #Shorts",
+    "description": "Mia always slept with the hallway light on. Her mother had one rule: never turn it off.\n\nAn original animated horror short.\n\n#Shorts #horror #scarystories #animation #creepy",
+    "tags": ["horror", "scary story", "shorts", "animation", "creepy", "short horror film", "nightmare"]
+  },
+  "arabic": "ميا تنام دائماً والضوء مضاء في الممر، وأمها وضعت قاعدة واحدة: لا تطفئيه أبداً. في إحدى الليالي يبدأ الضوء بالوميض ويقترب منها شيء مع كل وميضة، حتى ينطفئ. والخاتمة: الضوء لم يكن لإبعاد الظلام، بل لإبقائه في الداخل."
+}

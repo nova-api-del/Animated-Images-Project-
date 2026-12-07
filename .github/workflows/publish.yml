@@ -1,19 +1,14 @@
 name: Publish story
 
 on:
-  push:
-    paths:
-      - "stories/scene-engine/**"
-      - "scripts/idea_generator.py"
-      - "scripts/run.py"
   schedule:
     - cron: "0 14 * * *"   # every day at 17:00 Baghdad time
   workflow_dispatch:
     inputs:
       story:
-        description: "Story folder name (empty = next one in queue.json)"
+        description: "Story file name from stories/ without .json (empty = next one in queue.json)"
         required: false
-        default: "auto"
+        default: ""
       upload:
         description: "Upload to YouTube"
         type: boolean
@@ -45,10 +40,16 @@ jobs:
           pip install -r requirements.txt
           python -m playwright install --with-deps chromium
 
+      - name: Remember the narrator model between runs
+        uses: actions/cache@v4
+        with:
+          path: models
+          key: kokoro-models-v1
+
       - name: Render, narrate and publish
         shell: bash
         env:
-          STORY: ${{ inputs.story || 'auto' }}
+          STORY: ${{ inputs.story }}
           UPLOAD: ${{ github.event_name == 'schedule' || inputs.upload }}
           PRIVACY: ${{ inputs.privacy || 'public' }}
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
