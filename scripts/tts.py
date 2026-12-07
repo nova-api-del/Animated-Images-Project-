@@ -55,7 +55,7 @@ def _kokoro_clips(caps, tmp):
     items = []
     for i, c in enumerate(caps):
         text = c[2].replace("\n", " ... ")
-        samples, sr = k.create(text, voice=voice, speed=0.85, lang="en-gb" if voice.startswith("b") else "en-us")
+        samples, sr = k.create(text, voice=voice, speed=0.8, lang="en-gb" if voice.startswith("b") else "en-us")
         path = os.path.join(tmp, f"n{i}.wav")
         sf.write(path, samples, sr)
         items.append((c[0], c[1], path))
@@ -76,10 +76,32 @@ def _edge_clips(caps, tmp):
     return asyncio.run(run()), "edge:" + voice
 
 
+def _eleven_clips(caps, tmp):
+    """Optional, best quality. Needs ELEVENLABS_API_KEY (a paid or free ElevenLabs account); uses its credits."""
+    key = os.environ.get("ELEVENLABS_API_KEY")
+    if not key:
+        raise RuntimeError("ELEVENLABS_API_KEY is not set")
+    voice = os.environ.get("ELEVENLABS_VOICE_ID", "pNInz6obpgDQGcFmaJgB")
+    items = []
+    for i, c in enumerate(caps):
+        body = json.dumps({"text": c[2].replace("\n", " ... "), "model_id": "eleven_multilingual_v2",
+                           "voice_settings": {"stability": 0.55, "similarity_boost": 0.8, "style": 0.35}}).encode()
+        req = urllib.request.Request(
+            f"https://api.elevenlabs.io/v1/text-to-speech/{voice}?output_format=mp3_44100_128", body,
+            {"xi-api-key": key, "Content-Type": "application/json", "Accept": "audio/mpeg"})
+        path = os.path.join(tmp, f"n{i}.mp3")
+        with urllib.request.urlopen(req, timeout=90) as r, open(path, "wb") as f:
+            f.write(r.read())
+        items.append((c[0], c[1], path))
+    return items, "elevenlabs:" + voice
+
+
 def make_narration(caps, out_wav):
-    engines = [_kokoro_clips, _edge_clips]
+    engines = [_eleven_clips, _kokoro_clips, _edge_clips] if os.environ.get("ELEVENLABS_API_KEY") else [_kokoro_clips, _edge_clips]
     pick = os.environ.get("TTS_ENGINE", "auto")
-    if pick == "edge":
+    if pick == "eleven":
+        engines = [_eleven_clips]
+    elif pick == "edge":
         engines = [_edge_clips]
     elif pick == "kokoro":
         engines = [_kokoro_clips]
@@ -108,7 +130,7 @@ def make_narration(caps, out_wav):
             f = f"[{i}:a]" + (f"atempo={tempo:.3f}," if tempo > 1.01 else "") + f"adelay={ms}|{ms}[s{i}]"
             parts.append(f)
         mix = "".join(f"[s{i}]" for i in range(len(items)))
-        parts.append(f"{mix}amix=inputs={len(items)}:duration=longest:normalize=0,aecho=0.8:0.55:70|140:0.25|0.12,lowpass=f=5500[a]")
+        parts.append(f"{mix}amix=inputs={len(items)}:duration=longest:normalize=0,aecho=0.8:0.5:60|120:0.22|0.1,equalizer=f=180:t=q:w=1:g=3,highpass=f=70,lowpass=f=7000[a]")
         cmd += ["-filter_complex", ";".join(parts), "-map", "[a]", "-ar", "44100", "-ac", "1", out_wav]
         subprocess.run(cmd, check=True)
     return out_wav, engine

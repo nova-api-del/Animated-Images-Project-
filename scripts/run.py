@@ -1,7 +1,7 @@
-"""One daily run: take the next story from the library, render it, add sound, publish it. No AI is used at run time.
+"""One daily run: get a story (AI-written, or curated as a fallback), render it, add sound, publish it.
 
-Env: STORY (force a story file name from stories/, without .json), NO_NARRATION, UPLOAD (true/false),
-     PRIVACY (public/unlisted/private), FPS, CHROME_PATH.
+Env: STORY (force a curated file name from stories/), NO_AI, NO_NARRATION, UPLOAD (true/false),
+     PRIVACY (public/unlisted/private), FPS, CHROME_PATH, GROQ_API_KEY.
 """
 import datetime
 import json
@@ -17,15 +17,16 @@ import render  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 QUEUE = ROOT / "queue.json"
+HISTORY = ROOT / "history.json"
 OUT = ROOT / "out"
-NOTES = []  # things worth telling the owner on Telegram
+NOTES = []  # things worth telling the owner on Telegram (fallbacks, skipped steps)
 
 
 def truthy(v):
     return str(v).strip().lower() in ("1", "true", "yes")
 
 
-def load_json(path, default=None):
+def load_json(path, default):
     try:
         return json.loads(pathlib.Path(path).read_text(encoding="utf-8"))
     except FileNotFoundError:
@@ -36,28 +37,34 @@ def slug(text):
     return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")[:40] or "story"
 
 
-def pick_story():
-    """Returns (name, story). Forced name wins; otherwise the next unpublished story in queue.json."""
+def get_story(history):
+    """Returns (story, source). source is 'forced', 'ai' or 'curated:<name>'."""
+    forced = os.environ.get("STORY", "").strip()
+    if forced:
+        return load_json(ROOT / "stories" / f"{forced}.json", None) or sys.exit(f"stories/{forced}.json not found"), "forced"
+
+    if not truthy(os.environ.get("NO_AI", "")) and (os.environ.get("GROQ_API_KEY") or os.environ.get("GEN_MOCK")):
+        try:
+            import gen_story
+            titles = [h["title"] for h in history]
+            return gen_story.generate(titles), "ai"
+        except Exception as exc:
+            NOTES.append(f"⚠️ فشل توليد القصة بالذكاء الاصطناعي، استُخدمت قصة جاهزة بدلها: {exc}")
+            print("[run] AI story failed:", exc)
+
     queue = load_json(QUEUE, {"order": [], "published": {}})
-    name = os.environ.get("STORY", "").strip()
-    if not name or name.lower() == "auto":
-        name = next((n for n in queue["order"] if n not in queue["published"]), None)
-        if not name:
-            msg = "⚠️ انتهت القصص في المكتبة (queue.json). أضف قصصاً جديدة حتى يستمر النشر اليومي."
-            print(msg)
-            notify.send(msg)
-            sys.exit(0)
-    story = load_json(ROOT / "stories" / f"{name}.json")
-    if story is None:
-        sys.exit(f"stories/{name}.json not found")
-    return name, story
+    for name in queue["order"]:
+        if name not in queue["published"]:
+            return load_json(ROOT / "stories" / f"{name}.json", None), f"curated:{name}"
+    raise RuntimeError("no story available: AI is off or failed, and every curated story in queue.json is already published")
 
 
 def mux(silent, wav, narration, duration, out_mp4):
     cmd = ["ffmpeg", "-y", "-loglevel", "error", "-i", silent, "-i", wav]
     if narration:
         cmd += ["-i", narration, "-filter_complex",
-                "[1:a]volume=0.85[m];[2:a]volume=1.7[n];[m][n]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95[a]",
+                "[2:a]volume=1.6,asplit=2[n1][n2];[1:a]volume=0.8[m0];[m0][n1]sidechaincompress=threshold=0.015:ratio=10:attack=15:release=450[m];"
+                "[m][n2]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95[a]",
                 "-map", "0:v", "-map", "[a]"]
     else:
         cmd += ["-map", "0:v", "-map", "1:a"]
@@ -66,8 +73,9 @@ def mux(silent, wav, narration, duration, out_mp4):
 
 
 def main():
-    name, story = pick_story()
-    print(f"[run] story: {story['title']} ({name})")
+    history = load_json(HISTORY, [])
+    story, source = get_story(history)
+    print(f"[run] story: {story['title']} (source: {source})")
 
     template = ROOT / "templates" / story.get("template", "haunted-hallway") / "index.html"
     info = render.run(template, story, OUT)
@@ -84,9 +92,15 @@ def main():
     if engine.startswith("edge"):
         NOTES.append("ℹ️ استُخدم صوت Edge-TTS لأن Kokoro لم يعمل.")
 
-    final = OUT / f"{slug(story['title'])}.mp4"
+    name = slug(story["title"])
+    final = OUT / f"{name}.mp4"
     mux(info["silent"], info["wav"], narration, info["duration"], str(final))
     print(f"[run] video: {final} ({final.stat().st_size // 1024} KB)")
+
+    if source == "ai":
+        d = ROOT / "stories" / "generated"
+        d.mkdir(exist_ok=True)
+        (d / f"{datetime.date.today().isoformat()}-{name}.json").write_text(json.dumps(story, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
     if not truthy(os.environ.get("UPLOAD", "")):
         print("[run] upload off, done")
@@ -100,14 +114,18 @@ def main():
     url = f"https://youtube.com/shorts/{vid}"
     print("[run] published:", url)
 
-    queue = load_json(QUEUE, {"order": [], "published": {}})
-    queue["published"][name] = {"video_id": vid, "date": datetime.date.today().isoformat()}
-    QUEUE.write_text(json.dumps(queue, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    history.append({"title": story["title"], "date": datetime.date.today().isoformat(), "video_id": vid, "source": source})
+    HISTORY.write_text(json.dumps(history, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    if source.startswith("curated:"):
+        queue = load_json(QUEUE, {"order": [], "published": {}})
+        queue["published"][source.split(":", 1)[1]] = {"video_id": vid, "date": datetime.date.today().isoformat()}
+        QUEUE.write_text(json.dumps(queue, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
-    msg = [f"✅ تم نشر: {story['title']}", url, f"الراوي: {engine}"]
+    msg = [f"✅ تم نشر: {story['title']}", url, f"المصدر: {'ذكاء اصطناعي' if source == 'ai' else 'قصة جاهزة'} | الراوي: {engine}"]
     if story.get("arabic"):
         msg += ["", "ملخص القصة بالعربي:", story["arabic"]]
-    msg += ["", "النص الإنجليزي:"] + [ln.replace("\n", " / ") for ln in story["lines"]] + [""] + NOTES
+    msg += ["", "النص الإنجليزي:"] + [ln.replace("\n", " / ") for ln in story["lines"]]
+    msg += [""] + NOTES
     notify.send("\n".join(msg))
 
 

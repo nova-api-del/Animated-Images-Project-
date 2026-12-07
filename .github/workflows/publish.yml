@@ -52,6 +52,8 @@ jobs:
           STORY: ${{ inputs.story }}
           UPLOAD: ${{ github.event_name == 'schedule' || inputs.upload }}
           PRIVACY: ${{ inputs.privacy || 'public' }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
@@ -72,11 +74,11 @@ jobs:
 
       - name: Remember what was published
         run: |
-          if [ -n "$(git status --porcelain queue.json)" ]; then
+          git add -A history.json queue.json stories/generated 2>/dev/null || true
+          if [ -n "$(git status --porcelain history.json queue.json stories/generated)" ]; then
             git config user.name "story-bot"
             git config user.email "story-bot@users.noreply.github.com"
-            git add queue.json
-            git commit -m "Mark story as published"
+            git commit -m "Record published story"
             git push
           fi
 
