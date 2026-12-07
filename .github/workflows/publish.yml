@@ -18,7 +18,7 @@ on:
       upload:
         description: "Upload to YouTube"
         type: boolean
-        default: true
+        default: false
       privacy:
         description: "public, unlisted or private"
         required: false
