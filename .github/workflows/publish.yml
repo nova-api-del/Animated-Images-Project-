@@ -6,6 +6,7 @@ on:
       - "stories/voice-in-the-hall/**"
       - "scripts/idea_generator.py"
       - "scripts/run.py"
+      - "queue.json"
   schedule:
     - cron: "0 14 * * *"   # every day at 17:00 Baghdad time
   workflow_dispatch:
