@@ -3,10 +3,9 @@ name: Publish story
 on:
   push:
     paths:
-      - "stories/voice-in-the-hall/**"
+      - "stories/scene-engine/**"
       - "scripts/idea_generator.py"
       - "scripts/run.py"
-      - "queue.json"
   schedule:
     - cron: "0 14 * * *"   # every day at 17:00 Baghdad time
   workflow_dispatch:
