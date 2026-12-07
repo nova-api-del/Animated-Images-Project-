@@ -14,7 +14,7 @@ on:
       story:
         description: "Story folder name (empty = next one in queue.json)"
         required: false
-        default: ""
+        default: "voice-in-the-hall"
       upload:
         description: "Upload to YouTube"
         type: boolean
