@@ -80,7 +80,7 @@ function render(t){
  let fade=Math.min(1,local/0.7,(DUR/SCENES.length-local)/0.6);ctx.fillStyle='rgba(0,0,0,'+(1-clamp(fade,0,1))*.55+')';ctx.fillRect(0,0,W,H);
  cap.textContent=(sc.text||'').replace(/\n/g,' ');
 }
-function wavB64(){let sr=22050,n=sr*(DUR+1),buf=new ArrayBuffer(44+n*2),v=new DataView(buf);function str(o,s){for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))}str(0,'RIFF');v.setUint32(4,36+n*2,true);str(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);str(36,'data');v.setUint32(40,n*2,true);return btoa(String.fromCharCode.apply(null,new Uint8Array(buf).subarray(0,Math.min(buf.byteLength,32768))))}
+function wavB64(){let sr=22050,n=sr*(DUR+1),buf=new ArrayBuffer(44+n*2),v=new DataView(buf);function str(o,s){for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))}str(0,'RIFF');v.setUint32(4,36+n*2,true);str(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);str(36,'data');v.setUint32(40,n*2,true);let bytes=new Uint8Array(buf),parts=[],step=0x8000;for(let i=0;i<bytes.length;i+=step)parts.push(String.fromCharCode.apply(null,bytes.subarray(i,i+step)));return btoa(parts.join(''))}
 async function renderAudio(){return wavB64()}
 window.__story={render:render,DUR:DUR,CAPS:SCENES.map((s,i)=>[i*(DUR/SCENES.length),(i+1)*(DUR/SCENES.length),s.text||'',0]),renderAudio:renderAudio};
 render(0);
