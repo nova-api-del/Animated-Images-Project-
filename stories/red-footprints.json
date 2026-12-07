@@ -1,0 +1,337 @@
+{
+  "template": "story-engine",
+  "title": "Red Footprints",
+  "tagline": "Count the crew again.",
+  "setting": "the red deserts of Mars",
+  "eyes": "amber",
+  "melody": "eerie",
+  "hero": {
+    "look": "woman",
+    "hair": "auburn",
+    "outfit": "red"
+  },
+  "objects": {
+    "footprints": [
+      [
+        "ellipse",
+        -18,
+        -20,
+        11,
+        18,
+        "#d8a080"
+      ],
+      [
+        "ellipse",
+        -18,
+        -48,
+        8,
+        6,
+        "#d8a080"
+      ],
+      [
+        "ellipse",
+        18,
+        -56,
+        11,
+        18,
+        "#d8a080"
+      ],
+      [
+        "ellipse",
+        18,
+        -84,
+        8,
+        6,
+        "#d8a080"
+      ]
+    ]
+  },
+  "creature": {
+    "shapes": [
+      [
+        "poly",
+        [
+          -34,
+          0,
+          -20,
+          -46,
+          -26,
+          -70,
+          -8,
+          -88,
+          10,
+          -92,
+          22,
+          -72,
+          16,
+          -46,
+          36,
+          0
+        ],
+        "#7a3018"
+      ],
+      [
+        "line",
+        [
+          -18,
+          -66,
+          -40,
+          -44,
+          -46,
+          -12
+        ],
+        6,
+        "#8a3a1e"
+      ],
+      [
+        "line",
+        [
+          16,
+          -66,
+          40,
+          -50,
+          46,
+          -18
+        ],
+        6,
+        "#8a3a1e"
+      ],
+      [
+        "ellipse",
+        0,
+        -76,
+        11,
+        14,
+        "#52180c"
+      ],
+      [
+        "ellipse",
+        0,
+        -66,
+        5,
+        6,
+        "#180604"
+      ]
+    ],
+    "eyes": [
+      [
+        -4,
+        -80
+      ],
+      [
+        5,
+        -80
+      ]
+    ]
+  },
+  "worlds": {
+    "plain": {
+      "sky": [
+        "#3a1610",
+        "#d07a48"
+      ],
+      "ground": "#9a4a28",
+      "horizon": "mountains",
+      "horizonColor": "#6a2c1c",
+      "particles": "dust",
+      "ambience": "wind",
+      "gear": "spacesuit",
+      "bodies": [
+        {
+          "kind": "sun",
+          "x": 0.25,
+          "y": 0.16,
+          "r": 30,
+          "color": "#fff0d8"
+        }
+      ],
+      "objects": [
+        {
+          "name": "rock",
+          "x": 0,
+          "depth": 2,
+          "size": 0.7,
+          "count": 6,
+          "float": false
+        },
+        {
+          "name": "rover",
+          "x": 0.5,
+          "depth": 1.8,
+          "size": 1.1,
+          "count": 1,
+          "float": false
+        },
+        {
+          "name": "dome",
+          "x": -0.6,
+          "depth": 3.4,
+          "size": 1.5,
+          "count": 1,
+          "float": false
+        }
+      ]
+    },
+    "cave": {
+      "interior": "tunnel",
+      "wall": "#8a4a34",
+      "ceiling": "#5a2c20",
+      "ground": "#6a3422",
+      "ambience": "hum",
+      "gear": "spacesuit",
+      "particles": "dust",
+      "objects": [
+        {
+          "name": "crystal",
+          "x": -0.8,
+          "depth": 1.6,
+          "size": 0.8,
+          "count": 1,
+          "float": false
+        },
+        {
+          "name": "crystal",
+          "x": 0.8,
+          "depth": 3,
+          "size": 0.9,
+          "count": 1,
+          "float": false
+        },
+        {
+          "name": "rock",
+          "x": 0.5,
+          "depth": 2,
+          "size": 0.4,
+          "count": 1,
+          "float": false
+        }
+      ]
+    },
+    "storm": {
+      "sky": [
+        "#4a1c10",
+        "#a85430"
+      ],
+      "ground": "#9a4a28",
+      "horizon": "mountains",
+      "horizonColor": "#6a2c1c",
+      "particles": "sandstorm",
+      "ambience": "wind",
+      "gear": "spacesuit",
+      "bodies": [],
+      "objects": [
+        {
+          "name": "rock",
+          "x": 0,
+          "depth": 2,
+          "size": 0.8,
+          "count": 5,
+          "float": false
+        },
+        {
+          "name": "dome",
+          "x": 0.4,
+          "depth": 2.6,
+          "size": 1.8,
+          "count": 1,
+          "float": false
+        }
+      ]
+    }
+  },
+  "scenes": [
+    {
+      "loc": "plain",
+      "mood": "dusk",
+      "entity": null,
+      "light": "steady",
+      "action": "none",
+      "pose": "walk",
+      "focus": null,
+      "text": "Lina landed on Mars with a crew of one."
+    },
+    {
+      "loc": "plain",
+      "mood": "dusk",
+      "entity": null,
+      "light": "steady",
+      "action": "none",
+      "pose": "stand",
+      "focus": "footprints",
+      "text": "But there were two sets of footprints."
+    },
+    {
+      "loc": "cave",
+      "mood": "night",
+      "entity": null,
+      "light": "steady",
+      "action": "none",
+      "pose": "walk",
+      "focus": null,
+      "text": "She followed them into a red cave."
+    },
+    {
+      "loc": "cave",
+      "mood": "night",
+      "entity": "custom",
+      "light": "dim",
+      "action": "appear",
+      "pose": "stand",
+      "focus": null,
+      "text": "Something made of sand slowly stood up."
+    },
+    {
+      "loc": "cave",
+      "mood": "night",
+      "entity": "custom",
+      "light": "dim",
+      "action": "approach",
+      "pose": "stand",
+      "focus": null,
+      "text": "Every step she took back, it took forward."
+    },
+    {
+      "loc": "storm",
+      "mood": "storm",
+      "entity": "custom",
+      "light": "steady",
+      "action": "approach",
+      "pose": "run",
+      "focus": null,
+      "text": "She ran into the storm toward the dome."
+    },
+    {
+      "loc": "storm",
+      "mood": "red",
+      "entity": "custom",
+      "light": "out",
+      "action": "jump",
+      "pose": "stand",
+      "focus": null,
+      "text": "The door. Open. Open!"
+    },
+    {
+      "loc": "plain",
+      "mood": "dusk",
+      "entity": null,
+      "light": "steady",
+      "action": "none",
+      "pose": "none",
+      "focus": null,
+      "text": "Mission control smiled.\nBoth of you made it home,\nthey said. Both."
+    }
+  ],
+  "youtube": {
+    "title": "Red Footprints #Shorts",
+    "description": "An astronaut finds a second set of footprints on Mars. #Shorts #horror #scarystories #animation #creepy\n\nAn original animated horror short.",
+    "tags": [
+      "horror",
+      "mars",
+      "space",
+      "shorts",
+      "animation",
+      "scary story"
+    ]
+  },
+  "arabic": "لينا تهبط على المريخ وحدها لكنها تجد أثرين للأقدام. في كهف أحمر يقوم كائن من الرمل ويلاحقها خلال العاصفة. النهاية: مركز التحكم يقول إن الاثنين عادا."
+}

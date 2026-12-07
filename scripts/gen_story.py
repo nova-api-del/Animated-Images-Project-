@@ -7,7 +7,9 @@ Env: GROQ_API_KEY (required), GROQ_MODEL (default llama-3.3-70b-versatile), GEN_
 """
 import json
 import os
+import random
 import re
+import time
 import urllib.error
 import urllib.request
 
@@ -49,57 +51,172 @@ OUTFITS = ["blue", "pink", "green", "yellow", "red", "gray"]
 BANNED = re.compile(r"suicide|self[- ]harm|rape|kill yourself|nazi|racis|porn|nsfw|\bgore\b|dismember|torture", re.I)
 MAX_LINE, MAX_FINAL = 60, 38
 
+# ---- worlds: the model designs the places itself, so the scenes are not limited to a fixed list ----
+LIBRARY = ("rock crater flag lander rover dome antenna boat shipwreck lighthouse coral seaweed fish anchor chest tent campfire "
+           "pine deadtree cactus crystal pyramid igloo car building cabin desk note radio door").split()
+HORIZONS = ["none", "flat", "hills", "mountains", "craters", "dunes", "city", "trees", "ice"]
+PARTICLES = ["none", "rain", "snow", "bubbles", "dust", "sandstorm", "embers", "fireflies", "ash", "spores"]
+AMBIENCE = ["wind", "water", "space", "hum", "rain", "silence"]
+GEAR = ["none", "spacesuit", "diver", "backpack"]
+POSES = ["stand", "walk", "run", "none"]
+BODIES = ["moon", "sun", "earth", "ringed", "planet"]
+SETTINGS = [
+    "a research base on the Moon", "the red deserts of Mars", "a small boat on the open sea at night", "the deep ocean floor beside a shipwreck",
+    "a space station drifting above Earth", "an Antarctic ice field", "a desert near an ancient pyramid", "a lighthouse island in a storm",
+    "a crystal cavern planet", "an abandoned city street", "a mountain camp above the clouds", "a submarine control room",
+    "a frozen moon of Saturn", "a jungle of glowing mushrooms", "a ghost ship", "a lonely desert highway", "a volcano island",
+    "a snowbound cabin", "an empty amusement park", "a mining tunnel on an asteroid", "an underwater research lab", "a village in thick fog",
+    "a train stopped on a bridge", "a rooftop in a sleeping city", "a salt flat under a huge sun", "a swamp with wooden walkways",
+]
+HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 
-def build_prompt(history):
-    vocab = lambda d: "\n".join(f'  "{k}": {v}' for k, v in d.items())
+
+def _num(v, default, lo, hi):
+    return max(lo, min(hi, v)) if isinstance(v, (int, float)) and not isinstance(v, bool) and v == v else default
+
+
+def _hex(v, default):
+    return v if isinstance(v, str) and HEX.match(v) else default
+
+
+def _pick(v, allowed, default):
+    return v if v in allowed else default
+
+
+def clean_shapes(shapes):
+    """Keeps only well formed shapes; anything odd the model wrote is dropped instead of failing the story."""
+    out = []
+    num = lambda x: isinstance(x, (int, float)) and not isinstance(x, bool) and -200 <= x <= 200
+    for s in shapes if isinstance(shapes, list) else []:
+        if not isinstance(s, list) or len(s) < 3 or not isinstance(s[-1], str) or not HEX.match(s[-1]):
+            continue
+        k, a = s[0], s[1:-1]
+        sizes = {"rect": 4, "circle": 3, "ellipse": 4, "glow": 3}
+        if k in sizes and len(a) == sizes[k] and all(map(num, a)):
+            out.append(s)
+        elif k in ("poly", "line") and a and isinstance(a[0], list) and len(a[0]) >= 4 and all(map(num, a[0])) \
+                and (len(a) == 1 if k == "poly" else len(a) == 2 and num(a[1])):
+            out.append(s)
+    return out[:30]
+
+
+def _list(v):
+    return v if isinstance(v, list) else []
+
+
+def clean_world(w, objects):
+    sky = w.get("sky") if isinstance(w.get("sky"), list) and len(w["sky"]) == 2 else ["#080a18", "#2c2846"]
+    out = {
+        "interior": _pick(w.get("interior"), ["room", "tunnel"], None),
+        "sky": [_hex(sky[0], "#080a18"), _hex(sky[1], "#2c2846")],
+        "ground": _hex(w.get("ground"), "#2a2830"), "wall": _hex(w.get("wall"), "#556070"), "ceiling": _hex(w.get("ceiling"), "#3a4050"),
+        "horizon": _pick(w.get("horizon"), HORIZONS, "flat"), "horizonColor": _hex(w.get("horizonColor"), "#16141c"),
+        "surface": "water" if w.get("surface") == "water" else "land", "underwater": w.get("underwater") is True,
+        "stars": w.get("stars") is True, "particles": _pick(w.get("particles"), PARTICLES, "none"),
+        "ambience": _pick(w.get("ambience"), AMBIENCE, "wind"), "gear": _pick(w.get("gear"), GEAR, "none"),
+        "seed": int(_num(w.get("seed"), 3, 0, 99)),
+        "bodies": [{"kind": _pick(b.get("kind"), BODIES, "moon"), "x": _num(b.get("x"), 0.7, 0, 1), "y": _num(b.get("y"), 0.15, 0, 0.45),
+                    "r": _num(b.get("r"), 40, 6, 200), "color": _hex(b.get("color"), "#e8e8e0")}
+                   for b in _list(w.get("bodies"))[:3] if isinstance(b, dict)],
+        "objects": [{"name": o["name"], "x": _num(o.get("x"), 0.5, -1.1, 1.1), "depth": _num(o.get("depth"), 2, 0.4, 6),
+                     "size": _num(o.get("size"), 1, 0.2, 3), "count": int(_num(o.get("count"), 1, 1, 8)), "float": o.get("float") is True}
+                    for o in _list(w.get("objects"))[:14]
+                    if isinstance(o, dict) and isinstance(o.get("name"), str) and (o["name"] in LIBRARY or o["name"] in objects)],
+    }
+    return out
+
+
+def sanitize(d):
+    """Cleans the free-form drawing parts (worlds, custom objects, custom creature) in place."""
+    if not isinstance(d, dict) or not isinstance(d.get("worlds"), dict):
+        return d
+    objects = {k: clean_shapes(v) for k, v in (d.get("objects") or {}).items()} if isinstance(d.get("objects"), dict) else {}
+    d["objects"] = {k: v for k, v in list(objects.items())[:12] if v}
+    d["worlds"] = {k: clean_world(v, d["objects"]) for k, v in list(d["worlds"].items())[:5] if isinstance(v, dict)}
+    c = d.get("creature")
+    if isinstance(c, dict):
+        eyes = [e for e in _list(c.get("eyes")) if isinstance(e, list) and len(e) == 2 and all(isinstance(n, (int, float)) for n in e)]
+        shapes = clean_shapes(c.get("shapes"))
+        d["creature"] = {"shapes": shapes, "eyes": eyes[:6]} if len(shapes) >= 3 else None
+    else:
+        d["creature"] = None
+    for s in d.get("scenes") or []:
+        if isinstance(s, dict):
+            s["pose"] = _pick(s.get("pose"), POSES, "stand")
+            if s.get("focus") not in LIBRARY and s.get("focus") not in d["objects"]:
+                s["focus"] = None
+    return d
+
+
+def pick_setting(history):
+    recent = " ".join(history[-12:]).lower()
+    fresh = [s for s in SETTINGS if s.lower() not in recent]
+    return random.choice(fresh or SETTINGS)
+
+
+def build_prompt(history, setting=None):
+    setting = setting or os.environ.get("SETTING") or pick_setting(history)
     system = (
-        "You are a horror short-film writer AND director for a 60-second animated vertical YouTube Short. "
-        "You write original stories and you direct them scene by scene by choosing, for each scene, from a fixed set of places, creatures, lighting and actions "
-        "that an animation engine can draw. The visuals are generated from YOUR choices, so make them fit the story: a story about a hospital must use hospital scenes, "
-        "a story about a forest must use forest scenes, and so on. Vary the places and the creature across stories. "
+        "You are a horror short-film writer, director AND set designer for a 60-second animated vertical YouTube Short. "
+        "An animation engine draws exactly what you describe: you design every world (colours, land, sky, weather, objects) so the pictures match each sentence. "
+        "Whatever a sentence mentions must be visible in that scene. "
         "Keep it PG-13: no gore, no real people or brands, nothing about suicide, self-harm, sexual content or hate. "
-        "Plain, simple English, short sentences, quiet dread, a strong twist at the end. Reply with one JSON object only."
+        "Plain, simple English, short sentences, quiet dread, a strong twist at the end. Reply with one compact JSON object only."
     )
     avoid = "; ".join(history[-30:]) if history else "none yet"
-    user = f"""Write a new story. Earlier titles to avoid repeating in idea or wording: {avoid}.
-
-PLACES (loc):
-{vocab(LOCS)}
-CREATURES (entity):
-{vocab(ENTS)}
-LIGHT (light): {json.dumps(LIGHTS)}
-ACTIONS (action): {json.dumps(ACTIONS)}
-MOODS (mood, colour grade and weather): {MOODS}
+    user = f"""Write a new story set in: {setting}. Earlier stories to avoid repeating: {avoid}.
 
 Return exactly this JSON shape:
 {{
   "title": "2-4 words, max 28 characters",
-  "tagline": "max 24 characters, shown at the end",
-  "eyes": one of {EYES} (glow colour of the creature's eyes),
-  "melody": one of {MELODIES},
+  "tagline": "max 24 characters",
+  "setting": "{setting}",
+  "eyes": one of {EYES}, "melody": one of {MELODIES},
   "hero": {{"look": one of {LOOKS}, "hair": one of {HAIRS}, "outfit": one of {OUTFITS}}},
-  "scenes": [8 to 10 scene objects, see rules],
+  "objects": {{"my-object": [shapes]}},
+  "creature": {{"shapes": [8 to 20 shapes], "eyes": [[x,y],[x,y]]}},
+  "worlds": {{"my-place": WORLD, "another-place": WORLD}},
+  "scenes": [8 to 10 scenes],
   "youtube_title": "max 80 characters, no hashtags",
   "youtube_description": "2-3 sentences plus 5 hashtags including #Shorts",
   "tags": [6 to 10 short lowercase tags],
-  "arabic": "3-4 sentences in Arabic summarizing the whole story, including the ending twist"
+  "arabic": "3-4 sentences in Arabic summarizing the story and the twist"
 }}
 
-Each scene object: {{"loc": ..., "mood": ..., "entity": creature or null, "light": ..., "action": ..., "text": "the narrated sentence"}}
+SHAPES draw one thing in a box: x from -50 to 50, y from 0 (ground) to -100 (top, negative is up). Colours are "#rrggbb". Formats:
+["rect",x,y,width,height,colour] ["circle",x,y,r,colour] ["ellipse",x,y,rx,ry,colour] ["poly",[x1,y1,x2,y2,x3,y3],colour] ["line",[x1,y1,x2,y2],thickness,colour] ["glow",x,y,r,colour]
+Ready-made objects you can use by name without drawing: {" ".join(LIBRARY)}.
+Draw your own in "objects" when the story needs something else.
+"creature" is the monster of THIS story, drawn by you with the same shapes, fitting the setting.
 
-RULES for scenes:
-- 8 to 10 scenes, in story order. Use at least 3 different places.
-- "text" is one sentence, max {MAX_LINE} characters, no quotation marks, no emojis. It is read aloud while the scene plays.
-- Open calm: first scene has entity null and action none. Build tension: appear -> approach (more than once) -> lights out.
-- Exactly one scene has action "jump" and it must be the second to last scene. Its text is a short breathless line.
-- The last scene: action "none", entity null, and its text is the twist in exactly 3 short lines separated by \\n, each max {MAX_FINAL} characters.
-- If action is not "none", entity must be one creature. Keep the same creature for the whole story.
-- Use the same hero name wherever someone is named."""
+WORLD = {{"sky":["#top","#bottom"], "ground":"#colour", "horizon": one of {HORIZONS}, "horizonColor":"#colour",
+ "surface":"land" or "water" (open sea, hero is in a boat), "underwater":true/false, "stars":true/false,
+ "bodies":[{{"kind": one of {BODIES}, "x":0-1, "y":0-0.45, "r":10-160, "color":"#colour"}}],
+ "particles": one of {PARTICLES}, "ambience": one of {AMBIENCE}, "gear": one of {GEAR} (what the hero wears),
+ "objects":[{{"name":"rock","x":-1 to 1,"depth":0.5 to 6 (bigger is farther),"size":0.3 to 3,"count":1-8,"float":false}}]}}
+For an indoor place add "interior":"room" or "tunnel" with "wall" and "ceiling" colours.
+Use colours bright enough to be seen on a phone.
+
+SCENE = {{"loc": a key of "worlds", "mood": one of {MOODS}, "entity": "custom" or null, "light": one of {list(LIGHTS)},
+ "action": one of {list(ACTIONS)}, "pose": one of {POSES} (the hero), "focus": object name shown close-up or null, "text": "narrated sentence"}}
+
+RULES:
+- 2 to 4 different worlds, 8 to 10 scenes in story order.
+- "text" is one sentence, max {MAX_LINE} characters, no quotation marks, no emojis.
+- If a sentence is about an item (a note, a radio, a chest), set "focus" to that object.
+- First scene: entity null, action none. Then appear, approach (more than once), lights out.
+- Exactly one scene has action "jump", the second to last one, with a short breathless line.
+- Last scene: action "none", entity null, text is the twist in exactly 3 short lines separated by \\n, each max {MAX_FINAL} characters."""
     return system, user
 
 
 def validate(d):
     errs = []
+    sanitize(d)
+    worlds = d.get("worlds") if isinstance(d.get("worlds"), dict) else {}
+    ents_ok = dict(ENTS)
+    if d.get("creature"):
+        ents_ok["custom"] = "the creature drawn for this story"
 
     def need(k, typ, where=d):
         if not isinstance(where.get(k), typ):
@@ -124,8 +241,8 @@ def validate(d):
             if not isinstance(s, dict):
                 errs.append(f"scenes[{i}] must be an object")
                 continue
-            if s.get("loc") not in LOCS:
-                errs.append(f"scenes[{i}].loc must be one of {list(LOCS)}")
+            if s.get("loc") not in LOCS and s.get("loc") not in worlds:
+                errs.append(f"scenes[{i}].loc must be a key of worlds: {list(worlds)}")
             if s.get("mood") not in MOODS:
                 errs.append(f"scenes[{i}].mood must be one of {MOODS}")
             if s.get("light") not in LIGHTS:
@@ -133,8 +250,8 @@ def validate(d):
             if s.get("action") not in ACTIONS:
                 errs.append(f"scenes[{i}].action must be one of {list(ACTIONS)}")
             e = s.get("entity")
-            if e is not None and e not in ENTS:
-                errs.append(f"scenes[{i}].entity must be null or one of {list(ENTS)}")
+            if e is not None and e not in ents_ok:
+                errs.append(f"scenes[{i}].entity must be null or one of {list(ents_ok)} (custom needs creature shapes)")
             if s.get("action") not in (None, "none") and e is None:
                 errs.append(f"scenes[{i}] has an action but no entity")
             if e:
@@ -150,8 +267,8 @@ def validate(d):
                 parts = t.split("\n")
                 if len(parts) != 3 or any(not p.strip() or len(p) > MAX_FINAL for p in parts):
                     errs.append(f"last scene text must be exactly 3 lines of max {MAX_FINAL} characters separated by \\n")
-        if len({s.get("loc") for s in sc if isinstance(s, dict)}) < 3:
-            errs.append("use at least 3 different places")
+        if len({str(s.get("loc")) for s in sc if isinstance(s, dict)}) < 2:
+            errs.append("use at least 2 different places")
         if len(ents) > 1:
             errs.append("use one creature for the whole story")
         jumps = [i for i, s in enumerate(sc) if isinstance(s, dict) and s.get("action") == "jump"]
@@ -182,13 +299,14 @@ def to_story(d):
     desc = d["youtube_description"].strip()
     if "#Shorts" not in desc:
         desc += "\n\n#Shorts"
-    return {
+    story = {
         "template": "story-engine",
         "title": d["title"].strip(),
         "tagline": d["tagline"].strip(),
         "eyes": d["eyes"], "melody": d["melody"], "hero": d["hero"],
         "scenes": [{"loc": s["loc"], "mood": s["mood"], "entity": s.get("entity"), "light": s["light"],
-                    "action": s["action"], "text": s["text"].strip()} for s in d["scenes"]],
+                    "action": s["action"], "pose": s.get("pose", "stand"), "focus": s.get("focus"),
+                    "text": s["text"].strip()} for s in d["scenes"]],
         "youtube": {
             "title": (d["youtube_title"].strip() + " #Shorts")[:100],
             "description": desc + "\n\nAn original animated horror short.",
@@ -196,11 +314,15 @@ def to_story(d):
         },
         "arabic": d["arabic"].strip(),
     }
+    for k in ("setting", "worlds", "objects", "creature"):
+        if d.get(k):
+            story[k] = d[k]
+    return story
 
 
 def call_groq(messages):
     body = json.dumps({
-        "model": MODEL, "messages": messages, "temperature": 0.95, "max_tokens": 2500,
+        "model": MODEL, "messages": messages, "temperature": 0.95, "max_tokens": 6000,
         "response_format": {"type": "json_object"},
     }).encode()
     req = urllib.request.Request(API, body, {
@@ -208,11 +330,16 @@ def call_groq(messages):
         "Authorization": "Bearer " + os.environ["GROQ_API_KEY"],
         "User-Agent": "story-bot/1.0",
     })
-    try:
-        with urllib.request.urlopen(req, timeout=90) as r:
-            return json.loads(r.read())["choices"][0]["message"]["content"]
-    except urllib.error.HTTPError as e:
-        raise RuntimeError(f"Groq HTTP {e.code}: {e.read().decode(errors='replace')[:300]}")
+    for wait in (65, 65, None):  # the free tier limits tokens per minute
+        try:
+            with urllib.request.urlopen(req, timeout=120) as r:
+                return json.loads(r.read())["choices"][0]["message"]["content"]
+        except urllib.error.HTTPError as e:
+            if e.code == 429 and wait:
+                print(f"[gen] rate limited, waiting {wait}s")
+                time.sleep(wait)
+                continue
+            raise RuntimeError(f"Groq HTTP {e.code}: {e.read().decode(errors='replace')[:300]}")
 
 
 def generate(history, tries=3):
@@ -233,8 +360,12 @@ def generate(history, tries=3):
         try:
             d = json.loads(raw)
             errs = validate(d)
+            if not errs and not d.get("worlds"):
+                errs = ["design your own worlds"]
         except json.JSONDecodeError as e:
             d, errs = None, [f"not valid JSON: {e}"]
+        except (TypeError, ValueError, KeyError, AttributeError, IndexError) as e:
+            d, errs = None, [f"wrong JSON structure, follow the shape exactly: {e}"]
         if not errs:
             print(f"[gen] story accepted on try {attempt}: {d['title']}")
             return to_story(d)

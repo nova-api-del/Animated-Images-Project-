@@ -1,0 +1,339 @@
+{
+  "template": "story-engine",
+  "title": "The Moon Signal",
+  "tagline": "Nobody answers twice.",
+  "setting": "a research base on the Moon",
+  "eyes": "white",
+  "melody": "eerie",
+  "hero": {
+    "look": "man",
+    "hair": "black",
+    "outfit": "gray"
+  },
+  "objects": {},
+  "creature": {
+    "shapes": [
+      [
+        "line",
+        [
+          -10,
+          -40,
+          -18,
+          0
+        ],
+        6,
+        "#b9bcc6"
+      ],
+      [
+        "line",
+        [
+          10,
+          -40,
+          18,
+          0
+        ],
+        6,
+        "#b9bcc6"
+      ],
+      [
+        "poly",
+        [
+          -16,
+          -70,
+          16,
+          -70,
+          12,
+          -36,
+          -12,
+          -36
+        ],
+        "#d4d7de"
+      ],
+      [
+        "line",
+        [
+          -15,
+          -68,
+          -34,
+          -40,
+          -30,
+          -14
+        ],
+        5,
+        "#c2c5ce"
+      ],
+      [
+        "line",
+        [
+          15,
+          -68,
+          34,
+          -40,
+          30,
+          -14
+        ],
+        5,
+        "#c2c5ce"
+      ],
+      [
+        "circle",
+        0,
+        -84,
+        16,
+        "#e4e7ee"
+      ],
+      [
+        "ellipse",
+        0,
+        -84,
+        11,
+        10,
+        "#05060a"
+      ]
+    ],
+    "eyes": [
+      [
+        -4,
+        -85
+      ],
+      [
+        4,
+        -85
+      ]
+    ]
+  },
+  "worlds": {
+    "surface": {
+      "sky": [
+        "#02030a",
+        "#0d1020"
+      ],
+      "ground": "#77767e",
+      "horizon": "craters",
+      "horizonColor": "#4c4b55",
+      "stars": true,
+      "ambience": "space",
+      "gear": "spacesuit",
+      "bodies": [
+        {
+          "kind": "earth",
+          "x": 0.72,
+          "y": 0.14,
+          "r": 74,
+          "color": "#3a6ad0"
+        }
+      ],
+      "objects": [
+        {
+          "name": "crater",
+          "x": -0.5,
+          "depth": 1.4,
+          "size": 1.2,
+          "count": 1,
+          "float": false
+        },
+        {
+          "name": "crater",
+          "x": 0.6,
+          "depth": 3,
+          "size": 1,
+          "count": 1,
+          "float": false
+        },
+        {
+          "name": "rock",
+          "x": 0.8,
+          "depth": 1.2,
+          "size": 0.5,
+          "count": 1,
+          "float": false
+        },
+        {
+          "name": "lander",
+          "x": -0.55,
+          "depth": 3.2,
+          "size": 1.5,
+          "count": 1,
+          "float": false
+        },
+        {
+          "name": "flag",
+          "x": 0.55,
+          "depth": 2,
+          "size": 1,
+          "count": 1,
+          "float": false
+        }
+      ]
+    },
+    "base": {
+      "interior": "tunnel",
+      "wall": "#8c96a8",
+      "ceiling": "#5a6274",
+      "ground": "#565c6a",
+      "ambience": "hum",
+      "gear": "spacesuit",
+      "objects": [
+        {
+          "name": "desk",
+          "x": -0.6,
+          "depth": 2.2,
+          "size": 0.8,
+          "count": 1,
+          "float": false
+        },
+        {
+          "name": "radio",
+          "x": 0.6,
+          "depth": 1.8,
+          "size": 0.45,
+          "count": 1,
+          "float": false
+        }
+      ]
+    },
+    "far": {
+      "sky": [
+        "#02030a",
+        "#0d1020"
+      ],
+      "ground": "#77767e",
+      "horizon": "craters",
+      "horizonColor": "#4c4b55",
+      "stars": true,
+      "ambience": "space",
+      "gear": "spacesuit",
+      "bodies": [
+        {
+          "kind": "earth",
+          "x": 0.72,
+          "y": 0.14,
+          "r": 74,
+          "color": "#3a6ad0"
+        }
+      ],
+      "objects": [
+        {
+          "name": "rock",
+          "x": 0,
+          "depth": 2,
+          "size": 0.8,
+          "count": 6,
+          "float": false
+        },
+        {
+          "name": "antenna",
+          "x": 0.6,
+          "depth": 3,
+          "size": 1.6,
+          "count": 1,
+          "float": false
+        },
+        {
+          "name": "rover",
+          "x": -0.6,
+          "depth": 1.8,
+          "size": 0.9,
+          "count": 1,
+          "float": false
+        }
+      ],
+      "seed": 9
+    }
+  },
+  "scenes": [
+    {
+      "loc": "surface",
+      "mood": "night",
+      "entity": null,
+      "light": "steady",
+      "action": "none",
+      "pose": "walk",
+      "focus": null,
+      "text": "Adam was the only man left on the Moon."
+    },
+    {
+      "loc": "base",
+      "mood": "night",
+      "entity": null,
+      "light": "steady",
+      "action": "none",
+      "pose": "stand",
+      "focus": "radio",
+      "text": "At midnight the radio began to speak."
+    },
+    {
+      "loc": "far",
+      "mood": "night",
+      "entity": null,
+      "light": "steady",
+      "action": "none",
+      "pose": "walk",
+      "focus": "antenna",
+      "text": "It was his own voice, asking for help."
+    },
+    {
+      "loc": "far",
+      "mood": "night",
+      "entity": "custom",
+      "light": "steady",
+      "action": "appear",
+      "pose": "stand",
+      "focus": null,
+      "text": "A white suit stood beside the broken rover."
+    },
+    {
+      "loc": "surface",
+      "mood": "night",
+      "entity": "custom",
+      "light": "steady",
+      "action": "approach",
+      "pose": "stand",
+      "focus": null,
+      "text": "It walked toward him without leaving prints."
+    },
+    {
+      "loc": "base",
+      "mood": "night",
+      "entity": "custom",
+      "light": "out",
+      "action": "approach",
+      "pose": "run",
+      "focus": null,
+      "text": "He locked the hatch. The lights died."
+    },
+    {
+      "loc": "base",
+      "mood": "red",
+      "entity": "custom",
+      "light": "out",
+      "action": "jump",
+      "pose": "stand",
+      "focus": null,
+      "text": "Knock. Knock. Behind him."
+    },
+    {
+      "loc": "surface",
+      "mood": "night",
+      "entity": null,
+      "light": "steady",
+      "action": "none",
+      "pose": "none",
+      "focus": null,
+      "text": "The radio said\nthank you for the suit,\nit is warm in here."
+    }
+  ],
+  "youtube": {
+    "title": "The Moon Signal #Shorts",
+    "description": "A lone astronaut hears his own voice calling for help. #Shorts #horror #scarystories #animation #creepy\n\nAn original animated horror short.",
+    "tags": [
+      "horror",
+      "moon",
+      "space",
+      "shorts",
+      "animation",
+      "scary story"
+    ]
+  },
+  "arabic": "آدم آخر رجل على القمر. يسمع صوته هو يطلب النجدة من الراديو، ثم تظهر بدلة فضاء تمشي بلا آثار وتلاحقه إلى القاعدة. النهاية: الشيء أخذ مكانه داخل بدلته."
+}

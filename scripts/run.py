@@ -46,7 +46,7 @@ def get_story(history):
     if not truthy(os.environ.get("NO_AI", "")) and (os.environ.get("GROQ_API_KEY") or os.environ.get("GEN_MOCK")):
         try:
             import gen_story
-            titles = [h["title"] for h in history]
+            titles = [f'{h["title"]} ({h["setting"]})' if h.get("setting") else h["title"] for h in history]
             return gen_story.generate(titles), "ai"
         except Exception as exc:
             NOTES.append(f"⚠️ فشل توليد القصة بالذكاء الاصطناعي، استُخدمت قصة جاهزة بدلها: {exc}")
@@ -114,7 +114,7 @@ def main():
     url = f"https://youtube.com/shorts/{vid}"
     print("[run] published:", url)
 
-    history.append({"title": story["title"], "date": datetime.date.today().isoformat(), "video_id": vid, "source": source})
+    history.append({"title": story["title"], "date": datetime.date.today().isoformat(), "video_id": vid, "source": source, "setting": story.get("setting", "")})
     HISTORY.write_text(json.dumps(history, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     if source.startswith("curated:"):
         queue = load_json(QUEUE, {"order": [], "published": {}})

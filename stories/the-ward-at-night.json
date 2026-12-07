@@ -24,7 +24,8 @@
       "entity": null,
       "light": "steady",
       "action": "none",
-      "text": "The night nurse had left a note on the desk."
+      "text": "The night nurse had left a note on the desk.",
+      "focus": "desk"
     },
     {
       "loc": "hospital",
@@ -72,7 +73,8 @@
       "entity": null,
       "light": "steady",
       "action": "none",
-      "text": "The note said\nthe ward closed in 1962.\nThe nurse was her."
+      "text": "The note said\nthe ward closed in 1962.\nThe nurse was her.",
+      "focus": null
     }
   ],
   "youtube": {
