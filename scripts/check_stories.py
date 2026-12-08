@@ -14,6 +14,8 @@ MELODIES = {"lullaby", "minor", "eerie"}
 
 
 def check(d):
+    if d.get("template") == "cinema":
+        return [] if d.get("title") and d.get("shots") and all(s.get("shot") and s.get("dur", 0) > 0 for s in d["shots"]) else ["cinema story needs a title and shots"]
     if d.get("template") == "story-engine":
         import sys
         sys.path.insert(0, str(ROOT / "scripts"))

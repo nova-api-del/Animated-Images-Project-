@@ -1,0 +1,119 @@
+{
+  "template": "cinema",
+  "title": "Last Fare",
+  "tagline": "Check your mirror.",
+  "shots": [
+    {
+      "shot": "road",
+      "dur": 4.2,
+      "text": "Dan took one last fare after midnight."
+    },
+    {
+      "shot": "roadside",
+      "dur": 4.6,
+      "text": "She waited under a lamp that was dead."
+    },
+    {
+      "shot": "board",
+      "dur": 4.4,
+      "text": "She never told him where to go."
+    },
+    {
+      "shot": "face",
+      "dur": 3.8,
+      "text": "But she knew his name.",
+      "fear0": 0.0,
+      "fear1": 0.35,
+      "zoom": [
+        1.55,
+        1.75
+      ]
+    },
+    {
+      "shot": "mirror",
+      "dur": 3.8,
+      "text": "In the mirror, the seat was empty.",
+      "who": "none"
+    },
+    {
+      "shot": "backseat",
+      "dur": 4.8,
+      "text": "He turned around."
+    },
+    {
+      "shot": "phone",
+      "dur": 5.6,
+      "text": "",
+      "msgs": [
+        "Where are you?",
+        "Then who just used your key?"
+      ],
+      "clock": "12:47"
+    },
+    {
+      "shot": "speedo",
+      "dur": 3.4,
+      "text": "He drove home as fast as he could."
+    },
+    {
+      "shot": "swerve",
+      "dur": 3.2,
+      "text": "Something breathed in his ear."
+    },
+    {
+      "shot": "mirror",
+      "dur": 2.6,
+      "text": "Don't look.",
+      "who": "her",
+      "at": 0.35
+    },
+    {
+      "shot": "scare",
+      "dur": 1.7,
+      "text": ""
+    },
+    {
+      "shot": "home",
+      "dur": 5.4,
+      "text": "His front door was already open."
+    },
+    {
+      "shot": "phone",
+      "dur": 5.0,
+      "text": "",
+      "msgs": [
+        "You're home! You're so cold..."
+      ],
+      "clock": "12:59",
+      "shake": 2
+    },
+    {
+      "shot": "face",
+      "dur": 3.2,
+      "text": "But Dan was still sitting in the car.",
+      "fear0": 0.5,
+      "fear1": 1.0,
+      "zoom": [
+        2.0,
+        3.1
+      ]
+    },
+    {
+      "shot": "last",
+      "dur": 4.4,
+      "text": "He checked the mirror."
+    }
+  ],
+  "youtube": {
+    "title": "Last Fare #Shorts",
+    "description": "A night driver picks up one last passenger. #Shorts #horror #scarystories #animation #creepy",
+    "tags": [
+      "horror",
+      "scary story",
+      "taxi",
+      "shorts",
+      "animation"
+    ]
+  },
+  "arabic": "سائق ياخذ آخر راكبة بعد منتصف الليل، تقف تحت عمود مطفي وتعرف اسمه. المرآة تبين المقعد فارغ وهي قاعدة وراه. زوجته تراسله: منو استعمل مفتاحك؟ يرجع للبيت بسرعة، وبالنهاية يشوف بالمرآة إن انعكاسه صار هي."
+}
