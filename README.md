@@ -9,9 +9,12 @@
 4. `scripts/tts.py`: الراوي. ElevenLabs إن وُجد مفتاحه، ثم Kokoro (مفتوح المصدر)، ثم Edge-TTS. والموسيقى تنخفض تلقائياً أثناء كلام الراوي.
 5. `scripts/run.py`: يجمع كل شيء، ينشر على يوتيوب، ويرسل إشعار تيليجرام بملخص عربي للقصة.
 
+## المخرج الذكي (director)
+`scripts/director.py` يكتب قصة جديدة ويقسمها لقطات ثم **يكتب كود رسم كل لقطة**، فلا توجد قائمة أماكن أو لقطات ثابتة. كل لقطة تُجرّب قبل التصوير، والمعطوبة ترجع للنموذج ليصلحها، ثم يراجع لوحة القصة ويعيد رسم الأضعف. المفتاح: `GEMINI_API_KEY` (له خطة مجانية)، أو `ANTHROPIC_API_KEY` (مدفوع، وإذا وُجد فهو المستخدم). إن فشل تُستخدم قصة جاهزة. هذا يحل محل Groq.
+
 ## الأسرار المطلوبة
 Settings → Secrets and variables → Actions:
-`GROQ_API_KEY` (مفتاح مجاني من console.groq.com)، `YT_CLIENT_ID` `YT_CLIENT_SECRET` `YT_REFRESH_TOKEN` (يوتيوب)، و `TELEGRAM_BOT_TOKEN` `TELEGRAM_CHAT_ID` (اختياري).
+`GEMINI_API_KEY` (من aistudio.google.com)، `YT_CLIENT_ID` `YT_CLIENT_SECRET` `YT_REFRESH_TOKEN` (يوتيوب)، و `TELEGRAM_BOT_TOKEN` `TELEGRAM_CHAT_ID` (اختياري).
 اختياري لأفضل جودة صوت: `ELEVENLABS_API_KEY` (يستهلك رصيد حسابك في ElevenLabs).
 للحصول على الـ refresh token: `python scripts/get_refresh_token.py`.
 

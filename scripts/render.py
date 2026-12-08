@@ -8,6 +8,7 @@ import base64
 import json
 import os
 import pathlib
+import re
 import subprocess
 
 from playwright.async_api import async_playwright
@@ -29,6 +30,7 @@ async def render_story(template_html: pathlib.Path, story: dict, out_dir: pathli
         page = await browser.new_page(viewport={"width": 720, "height": 1280})
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
+        await page.route(re.compile(r"^(?!file:|https://fonts\.).*"), lambda route: route.abort())  # story code gets no network
         await page.add_init_script("window.__render = true; window.__STORY = " + json.dumps(story, ensure_ascii=False))
         await page.goto(html)
         try:

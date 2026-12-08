@@ -1,7 +1,8 @@
 """One daily run: get a story (AI-written, or curated as a fallback), render it, add sound, publish it.
 
 Env: STORY (force a curated file name from stories/), NO_AI, NO_NARRATION, UPLOAD (true/false),
-     PRIVACY (public/unlisted/private), FPS, CHROME_PATH, GROQ_API_KEY.
+     GEMINI_API_KEY or ANTHROPIC_API_KEY (the AI director, see director.py),
+     PRIVACY (public/unlisted/private), FPS, CHROME_PATH.
 """
 import datetime
 import json
@@ -43,11 +44,13 @@ def get_story(history):
     if forced:
         return load_json(ROOT / "stories" / f"{forced}.json", None) or sys.exit(f"stories/{forced}.json not found"), "forced"
 
-    if not truthy(os.environ.get("NO_AI", "")) and (os.environ.get("GROQ_API_KEY") or os.environ.get("GEN_MOCK")):
+    titles = [f'{h["title"]} ({h["setting"]})' if h.get("setting") else h["title"] for h in history]
+    if not truthy(os.environ.get("NO_AI", "")):
         try:
-            import gen_story
-            titles = [f'{h["title"]} ({h["setting"]})' if h.get("setting") else h["title"] for h in history]
-            return gen_story.generate(titles), "ai"
+            import director
+            if not director.available():
+                raise RuntimeError("no GEMINI_API_KEY or ANTHROPIC_API_KEY secret")
+            return director.make(titles), "ai"
         except Exception as exc:
             NOTES.append(f"⚠️ فشل توليد القصة بالذكاء الاصطناعي، استُخدمت قصة جاهزة بدلها: {exc}")
             print("[run] AI story failed:", exc)
@@ -124,7 +127,7 @@ def main():
     msg = [f"✅ تم نشر: {story['title']}", url, f"المصدر: {'ذكاء اصطناعي' if source == 'ai' else 'قصة جاهزة'} | الراوي: {engine}"]
     if story.get("arabic"):
         msg += ["", "ملخص القصة بالعربي:", story["arabic"]]
-    msg += ["", "النص الإنجليزي:"] + [ln.replace("\n", " / ") for ln in story["lines"]]
+    msg += ["", "النص الإنجليزي:"] + [str(s.get("text", "")).replace("\n", " / ") for s in story.get("shots") or story.get("scenes") or [] if s.get("text")] + [ln.replace("\n", " / ") for ln in story.get("lines", [])]
     msg += [""] + NOTES
     notify.send("\n".join(msg))
 
